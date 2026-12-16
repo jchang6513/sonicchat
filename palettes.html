@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonicChat 配色選擇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#08090b;color:#ccc;font:15px/1.5 "Noto Sans TC",sans-serif;padding:20px 12px 60px}
+.intro{max-width:1200px;margin:0 auto 18px;color:#9aa}.intro h1{font:700 20px "JetBrains Mono",monospace;color:#eee;margin-bottom:6px}
+.grid{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.opt{width:360px;max-width:100%}.opt>h2{font:700 15px "JetBrains Mono",monospace;color:#eee}.opt>p{font-size:13px;color:#889;margin-bottom:10px;min-height:40px}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+.D{--bg:#141414;--panel:#1c1c1c;--fg:#d6d6d6;--dim:#6b6b6b;--line:#333;--acc:#ffb000;--inv:#141414;--name:#ffcf66;--me:#ffffff;--ack:#8fbf6a;--warn:#ff6b4a;--tag:#ffb000}
+.M{--bg:#272822;--panel:#2f302a;--fg:#f8f8f2;--dim:#75715e;--line:#49483e;--acc:#a6e22e;--inv:#272822;--name:#f92672;--me:#e6db74;--ack:#a6e22e;--warn:#fd971f;--tag:#66d9ef}
+.N{--bg:#0b1021;--panel:#11172e;--fg:#c0caf5;--dim:#565f89;--line:#1f2a4d;--acc:#7aa2f7;--inv:#0b1021;--name:#7dcfff;--me:#bb9af7;--ack:#9ece6a;--warn:#f7768e;--tag:#7aa2f7}
+.phone{height:680px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid var(--line);
+ background:var(--bg);color:var(--fg);font-family:VT323,"Noto Sans TC",monospace;font-size:18px;line-height:1.25}
+.phone::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 65%,rgba(0,0,0,.4)),repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.hd{padding:10px 12px;border-bottom:2px solid var(--acc);background:var(--panel)}
+.row1{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:26px;letter-spacing:.06em;color:var(--acc);text-shadow:0 0 8px color-mix(in srgb,var(--acc) 50%,transparent)}
+.stat{display:flex;gap:10px;align-items:center;font-size:16px}
+.rec{color:var(--inv);background:var(--ack);padding:0 6px}
+.tog{color:var(--tag)}
+.meta{font-size:14px;color:var(--dim)}
+.mon{overflow:hidden;max-height:0;transition:max-height .25s;background:var(--panel)}.mon.open{max-height:140px}
+canvas{display:block;width:100%;height:96px;border-bottom:1px solid var(--line)}
+.mini{display:inline-flex;gap:2px;align-items:flex-end;height:14px;color:var(--acc)}.mini i{width:3px;background:currentColor;display:block}
+.tabs{display:flex;border-bottom:1px solid var(--line);font-size:16px}.tabs span{padding:2px 10px;border-right:1px solid var(--line);color:var(--dim)}
+.tabs .on{background:var(--acc);color:var(--inv)}
+.log{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ln{display:grid;grid-template-columns:auto 1fr;gap:0 8px}.ln .t{color:var(--dim)}
+.ln .n{color:var(--name)}.ln .n i{font-style:normal;color:var(--dim)}.ln.me .n{color:var(--me)}
+.ack{color:var(--ack);font-size:15px}.sys{color:var(--tag)}.sys.warn{color:var(--warn)}
+.cp{border-top:2px solid var(--acc);padding:8px 12px;display:flex;gap:8px;background:var(--panel)}
+.cp .in{flex:1;color:var(--dim)}.cp .in::after{content:"_";color:var(--fg);animation:blink 1s steps(1) infinite}
+.cp button{background:var(--acc);color:var(--inv);padding:0 10px;font-size:18px}
+@keyframes blink{50%{opacity:0}}
+</style></head><body>
+<div class="intro"><h1>// Amber Ops 版面 × 配色</h1><div>版面固定是 Amber Ops（像素字、CRT 掃描線、反白標籤），只換顏色。點「[SCAN ▾]」展開／收起訊號監視器。回覆 D／M／N；選好的會當預設，另外兩個也可以做成設定裡的主題。</div><p style="margin-top:6px"><a href="styles.html" style="color:#7aa2f7">← 上一輪的 A／B／C</a></p></div>
+<div class="grid"><section class="opt"><h2>D ─ DARK</h2><p>石墨灰底＋琥珀點綴：保留 Amber Ops 的味道，整體更暗、更低調。</p>
+ <div class="phone D">
+  <div class="hd"><div class="row1"><span class="logo">SONICCHAT</span>
+   <span class="stat"><span class="rec">MIC</span><span class="mini"></span><button class="tog">[SCAN ▾]</button></span></div>
+   <div class="meta">NODE E7888D2E // CH PUBLIC // RX ARMED</div></div>
+  <div class="mon"><canvas></canvas></div>
+  <div class="tabs"><span class="on">PUBLIC</span><span>OPS🔒</span><span>+</span></div>
+  <div class="log">
+   <div class="sys">&gt;&gt; CARRIER DETECT</div>
+   <div class="ln"><span class="t">12:03</span><span><span class="n">NEO<i>.3FA1</i>:</span> 有人在嗎</span></div>
+   <div class="ln me"><span class="t">12:03</span><span><span class="n">YOU:</span> 在，訊號清楚<br><span class="ack">ACK 1 / ECHO OK</span></span></div>
+   <div class="sys warn">** LOST 1 FROM 3FA1 — REQ RESEND</div>
+   <div class="ln"><span class="t">12:04</span><span><span class="n">NEO<i>.3FA1</i>:</span> 收到，轉到私密頻道</span></div>
+  </div>
+  <div class="cp"><span class="in">&gt; </span><button>SEND</button></div>
+ </div></section><section class="opt"><h2>M ─ MONOKAI</h2><p>經典 Monokai 配色：橄欖黑底、粉紅／綠／黃／青，像在編輯器裡聊天。</p>
+ <div class="phone M">
+  <div class="hd"><div class="row1"><span class="logo">SONICCHAT</span>
+   <span class="stat"><span class="rec">MIC</span><span class="mini"></span><button class="tog">[SCAN ▾]</button></span></div>
+   <div class="meta">NODE E7888D2E // CH PUBLIC // RX ARMED</div></div>
+  <div class="mon"><canvas></canvas></div>
+  <div class="tabs"><span class="on">PUBLIC</span><span>OPS🔒</span><span>+</span></div>
+  <div class="log">
+   <div class="sys">&gt;&gt; CARRIER DETECT</div>
+   <div class="ln"><span class="t">12:03</span><span><span class="n">NEO<i>.3FA1</i>:</span> 有人在嗎</span></div>
+   <div class="ln me"><span class="t">12:03</span><span><span class="n">YOU:</span> 在，訊號清楚<br><span class="ack">ACK 1 / ECHO OK</span></span></div>
+   <div class="sys warn">** LOST 1 FROM 3FA1 — REQ RESEND</div>
+   <div class="ln"><span class="t">12:04</span><span><span class="n">NEO<i>.3FA1</i>:</span> 收到，轉到私密頻道</span></div>
+  </div>
+  <div class="cp"><span class="in">&gt; </span><button>SEND</button></div>
+ </div></section><section class="opt"><h2>N ─ MIDNIGHT</h2><p>深夜藍底、冷色藍紫：最安靜、深夜用最不刺眼。</p>
+ <div class="phone N">
+  <div class="hd"><div class="row1"><span class="logo">SONICCHAT</span>
+   <span class="stat"><span class="rec">MIC</span><span class="mini"></span><button class="tog">[SCAN ▾]</button></span></div>
+   <div class="meta">NODE E7888D2E // CH PUBLIC // RX ARMED</div></div>
+  <div class="mon"><canvas></canvas></div>
+  <div class="tabs"><span class="on">PUBLIC</span><span>OPS🔒</span><span>+</span></div>
+  <div class="log">
+   <div class="sys">&gt;&gt; CARRIER DETECT</div>
+   <div class="ln"><span class="t">12:03</span><span><span class="n">NEO<i>.3FA1</i>:</span> 有人在嗎</span></div>
+   <div class="ln me"><span class="t">12:03</span><span><span class="n">YOU:</span> 在，訊號清楚<br><span class="ack">ACK 1 / ECHO OK</span></span></div>
+   <div class="sys warn">** LOST 1 FROM 3FA1 — REQ RESEND</div>
+   <div class="ln"><span class="t">12:04</span><span><span class="n">NEO<i>.3FA1</i>:</span> 收到，轉到私密頻道</span></div>
+  </div>
+  <div class="cp"><span class="in">&gt; </span><button>SEND</button></div>
+ </div></section></div>
+<script>
+document.querySelectorAll('.phone').forEach(ph=>{const t=ph.querySelector('.tog'),m=ph.querySelector('.mon');
+ t.onclick=()=>{m.classList.toggle('open');t.textContent=m.classList.contains('open')?'[SCAN ▴]':'[SCAN ▾]'}});
+const minis=[...document.querySelectorAll('.mini')];minis.forEach(e=>{for(let i=0;i<6;i++)e.appendChild(document.createElement('i'))});
+const cvs=[...document.querySelectorAll('canvas')];let burst=0;
+function frame(t){const active=(t%6000)<1800;burst=active?1:burst*.9;
+ minis.forEach(e=>[...e.children].forEach((b,i)=>{b.style.height=(3+Math.random()*burst*11+(i%2))+'px';b.style.opacity=.5+burst*.5}));
+ cvs.forEach(c=>{const W=c.clientWidth,H=c.clientHeight;if(!W)return;const d=devicePixelRatio||1;if(c.width!==W*d){c.width=W*d;c.height=H*d}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);const cs=getComputedStyle(c);x.fillStyle=cs.getPropertyValue('--acc');const n=70;
+  for(let i=0;i<n;i++){const f=i/n;let v=.08+Math.random()*.08;if(active&&f>.2&&f<.85&&Math.sin(i*1.7+t/90)>.3)v+=.5+Math.random()*.3;x.globalAlpha=.85;x.fillRect(i*W/n,H-v*H,W/n-1,v*H)}
+  x.globalAlpha=.6;x.fillStyle=cs.getPropertyValue('--dim');x.font='10px monospace';for(let k=15;k<=20;k++)x.fillText(k+'k',(k-14)/7*W,H-2)});
+ requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>
