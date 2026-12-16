@@ -60,6 +60,8 @@ header h1{font:600 32px/1.05 Outfit,"Noto Sans TC",sans-serif;margin:0}
 #log .t{white-space:pre-wrap;overflow-wrap:anywhere}
 #log .gap{align-self:center;max-width:none;background:none;color:var(--acc);font-size:13px;padding:0}
 #log .empty{align-self:center;background:none;color:var(--mute);max-width:none;text-align:center}
+#log .w{color:#8a1c00;font-weight:700}
+#log li.mine .ok{color:#0b5a2a;font-weight:700}
 .rs{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;background:rgba(255,255,255,.5)}
 </style>
 <main class="wrap">
@@ -75,9 +77,13 @@ header h1{font:600 32px/1.05 Outfit,"Noto Sans TC",sans-serif;margin:0}
 .comp{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .comp .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #cnt.over{color:var(--acc);font-weight:700}
+#spk{display:none;background:#fff3e8;color:#7a3500;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+#spk.on{display:block}#spk.bad{background:#ffe1d6;color:#7a1500}
+#spk .two{margin-top:6px}#spk button{min-height:36px;background:#fff}
 </style>
 <div class="comp">
  <div class="wrap">
+  <div id="spk" role="status"><span id="spkT"></span><div class="two"><button id="spkTest">測試喇叭（會嗶兩聲）</button><button id="spkOk">知道了</button></div></div>
   <div class="row"><input id="msg" placeholder="輸入訊息" aria-label="訊息" autocomplete="off"><button id="send" class="pri">送出</button></div>
   <div class="small" id="cnt"></div>
  </div>
@@ -135,6 +141,8 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
   <label class="small">音量 <span id="volV"></span><input type="range" id="vol" min="5" max="100" step="5"></label>
   <label class="chk"><input type="checkbox" id="relay"> 幫忙轉發別人的訊息（延伸距離，每則只轉一次）</label>
   <label class="chk"><input type="checkbox" id="lbt" checked> 對講機模式：收到訊號時暫停發送，排隊的訊息等頻道空了再送</label>
+  <label class="chk"><input type="checkbox" id="ack" checked> 收到訊息時自動回傳回條（讓對方知道送達；每則最多 3 人回，各佔約 1–2 秒頻道）</label>
+  <button id="cTest">測試喇叭（會嗶兩聲）</button>
   <div class="small">發送端與接收端的模式不必相同，接收會自動辨識。</div>
   <div class="two"><button id="cClose" class="pri">完成</button></div>
  </div>
@@ -203,10 +211,24 @@ function render(){
  const log=$('log');
  if(!list.length){log.innerHTML=`<li class="empty">${ch==='pub'?'公開頻道：附近開著這個 app 的人都收得到。':'私密群組：只有輸入同一組數字的人看得懂。'}${undecodable&&ch==='pub'?`<br>收到 ${undecodable} 則你沒有密碼的私密訊息`:''}</li>`;return}
  log.innerHTML=list.map((m,i)=>(m.gap?`<li class="gap">⚠ ${esc(m.name)} 中間漏收了 ${m.gap} 則</li>`:'')+
-  `<li class="${m.mine?'mine':''}"><div class="h"><b>${esc(m.name||'匿名')}</b><span>#${esc(m.sender)}</span><span>${new Date(m.ts).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</span><span title="邏輯時鐘">L${m.L}</span>${m.relayed?'<span>轉發</span>':''}${m.mine?`<span>${esc(m.status)}</span>`:''}</div><div class="t">${esc(m.text)}</div>${m.mine&&m.status!=='傳送中…'&&m.status!=='排隊中'?`<button class="rs" data-i="${msgs.indexOf(m)}">再送一次</button>`:''}</li>`).join('');
+  `<li class="${m.mine?'mine':''}"><div class="h"><b>${esc(m.name||'匿名')}</b><span>#${esc(m.sender)}</span><span>${new Date(m.ts).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</span><span title="邏輯時鐘">L${m.L}</span>${m.relayed?'<span>轉發</span>':''}${m.mine?statusHtml(m):''}</div><div class="t">${esc(m.text)}</div>${m.mine&&m.status!=='傳送中…'&&m.status!=='排隊中'?`<button class="rs" data-i="${msgs.indexOf(m)}">再送一次</button>`:''}</li>`).join('');
  log.lastElementChild.scrollIntoView({block:'end'});
 }
-$('log').addEventListener('click',e=>{const b=e.target.closest('.rs');if(!b)return;const m=msgs[+b.dataset.i];m.status='排隊中';render();enqueue(m.raw,()=>{m.status='已重送';render()},m)});
+const ACK_WAIT=15000,ACK_MAX=3;
+function statusHtml(m){
+ const n=m.acks?m.acks.size:0;let t=m.status,cls='';
+ if(n){t=`✓ ${n} 人收到`;cls='ok'}
+ else if(m.played&&m.status==='已播出')t=Date.now()-m.played>ACK_WAIT?'已播出・沒有收到回條':'已播出・等待回條…';
+ let o=`<span class="${cls}" title="${n?'回條來自 #'+[...m.acks].join(' #'):'回條：對方收到後會自動回傳，需要對方開著接收和喇叭'}">${esc(t)}</span>`;
+ if(m.selfHeard)o+='<span title="本機麥克風聽到自己送出的訊號">🔊 有播出</span>';
+ else if(m.noSelf)o+='<span class="w">⚠ 本機沒聽到自己，喇叭可能沒開</span>';
+ return o}
+function afterPlay(m){
+ m.status='已播出';m.played=Date.now();render();setTimeout(render,ACK_WAIT+100);
+ if(mic)setTimeout(()=>{if(!m.selfHeard){m.noSelf=true;render();spkTip(true)}},2500)}
+$('log').addEventListener('click',e=>{const b=e.target.closest('.rs');if(!b)return;const m=msgs[+b.dataset.i];
+ if(m.acks.size&&!confirm(`已有 ${m.acks.size} 人收到。再送一次是給還沒收到的人，已收到的人不會重複顯示。要送嗎？`))return;
+ m.status='排隊中';m.noSelf=false;render();enqueue(m.raw,()=>afterPlay(m),m)});
 
 // ---------- packet build / parse ----------
 function header(name){const nb=enc.encode(name).slice(0,15);return nb}
@@ -221,9 +243,19 @@ async function build(text){
  return {pkt,s,L,name:dec.decode(nb)};
 }
 function readInner(b){const sender=hex(b.slice(0,4)),s=(b[4]<<8)|b[5],L=(b[6]<<8)|b[7],nl=b[8];return {sender,seq:s,L,name:dec.decode(b.slice(9,9+nl)),text:dec.decode(b.slice(9+nl))}}
+const myRaw=new Map(),myByHash=new Map(),ackHeard=new Map(),ackSent=new Set(),rawHeard=new Map();
+const h4=async raw=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(raw))).slice(0,4));
+function onAck(acker,h){if(acker===me.id)return;
+ const m=myByHash.get(h);if(m){if(!m.acks.has(acker)){m.acks.add(acker);render()}return}
+ if(!ackHeard.has(h))ackHeard.set(h,new Set());ackHeard.get(h).add(acker)}
+async function scheduleAck(raw){const h=await h4(raw);if(ackSent.has(h))return;ackSent.add(h);
+ setTimeout(()=>{if((ackHeard.get(h)||new Set()).size>=ACK_MAX)return;
+  enqueue(pack(Uint8Array.of(3,...me.idb,...h.match(/../g).map(x=>parseInt(x,16)))),null,null,'ack')},600+Math.random()*3000)}
 async function onPacket(codes){
  const raw=String.fromCharCode(...codes);const b=unpack(codes);if(!b.length)return;
- const fresh=!seenRaw.has(raw);seenRaw.add(raw);
+ const own=myRaw.get(raw);if(own){if(!own.selfHeard){own.selfHeard=true;own.noSelf=false;render()}return}
+ if(b[0]===3){if(b.length>=9)onAck(hex(b.slice(1,5)),hex(b.slice(5,9)));return}
+ const heard=(rawHeard.get(raw)||0)+1;rawHeard.set(raw,heard);const fresh=heard===1;
  let m=null;
  try{
   if(b[0]===1&&b.length>=10){m={ch:'pub',...readInner(b.slice(1))}}
@@ -231,10 +263,10 @@ async function onPacket(codes){
    if(g){const pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(3,15),additionalData:b.slice(0,3)},g.key,b.slice(15)));m={ch:gh,...readInner(pt)}}
    else if(fresh){undecodable++;render()}}
  }catch(e){flash('收到一則損壞或密碼不符的訊息')}
- if(m&&m.sender!==me.id){tick(m.L);m.ts=Date.now();m.mine=false;const added=addMsg(m);if(added&&m.ch!==ch)markTab(m.ch)}
- if(fresh&&$('relay').checked&&!(m&&m.sender===me.id)){setTimeout(()=>enqueue(raw,null,null,true),1500+Math.random()*2500)}
+ if(m&&m.sender!==me.id){tick(m.L);m.ts=Date.now();m.mine=false;const added=addMsg(m);if(added&&m.ch!==ch)markTab(m.ch);if(fresh&&$('ack').checked)scheduleAck(raw)}
+ // relay once, and skip if someone else already relayed it while we waited
+ if(fresh&&$('relay').checked&&!(m&&m.sender===me.id)){setTimeout(()=>{if(rawHeard.get(raw)>1)return;enqueue(raw,null,null,true)},1500+Math.random()*2500)}
 }
-const seenRaw=new Set();
 
 // ---------- audio ----------
 let gg=null,ctx=null,tx=null,rx=null,an=null,mic=false,sending=false,lastBusy=0,floor=-100;
@@ -262,7 +294,7 @@ async function startMic(){
 $('listen').onclick=()=>{if(!mic)startMic().catch(e=>flash('無法啟動音訊：'+e.message))};
 
 const queue=[];
-function enqueue(raw,done,m,relay){queue.push({raw,done,m,relay});pump()}
+function enqueue(raw,done,m,relay){if(queue.some(q=>q.raw===raw))return;queue.push({raw,done,m,relay});pump()}
 function pump(){
  if(sending||!queue.length)return;
  if($('lbt').checked&&mic&&Date.now()-lastBusy<900){setTimeout(pump,400+Math.random()*600);return}
@@ -271,7 +303,7 @@ function pump(){
  const f=new Float32Array(new Int8Array(w).buffer);
  const buf=ctx.createBuffer(1,f.length,ctx.sampleRate);buf.getChannelData(0).set(f);
  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);s.connect(an);
- setSt((it.relay?'轉發中':'發送中')+`・約 ${(f.length/ctx.sampleRate).toFixed(1)} 秒`);
+ setSt((it.relay==='ack'?'回傳回條':it.relay?'轉發中':'發送中')+`・約 ${(f.length/ctx.sampleRate).toFixed(1)} 秒（超音波聽不到是正常的）`);
  s.onended=()=>{sending=false;setSt(mic?'接收中・請保持畫面開啟':'待機中');if(it.done)it.done();setTimeout(pump,300)};
  s.start();
 }
@@ -315,18 +347,25 @@ function count(){
 }
 let tooLong=false,wasBusy=null;
 // walkie-talkie rule: while someone else is transmitting, this device can't send
+let sendLock=false,lastSent=null;
 function updBusy(){const b=mic&&!sending&&Date.now()-lastBusy<900;
- $('send').disabled=b||tooLong||!$('msg').value.trim();
+ $('send').disabled=b||tooLong||sendLock||!$('msg').value.trim();
  if(b!==wasBusy){wasBusy=b;$('send').textContent=b?'對方傳送中':'送出';$('busy').textContent=b?'📡 收到訊號，暫停發送':''}}
 $('msg').addEventListener('input',count);$('name').addEventListener('input',()=>{LS.set('name',$('name').value);count()});
 async function send(){
- if(mic&&!sending&&Date.now()-lastBusy<900)return;
+ if(sendLock||(mic&&!sending&&Date.now()-lastBusy<900))return;
  const text=$('msg').value.trim();if(!text)return;
- try{await ensureCtx()}catch(e){flash('音訊無法啟動');return}
- const {pkt,s,L,name}=await build(text);
- const m={ch,sender:me.id,seq:s,L,name,text,ts:Date.now(),mine:true,status:'排隊中',raw:pack(pkt)};
- seenRaw.add(m.raw);addMsg(m);$('msg').value='';count();
- enqueue(m.raw,()=>{m.status='已送出';render()},m);
+ if(lastSent&&lastSent.ch===ch&&lastSent.text===text&&Date.now()-lastSent.t<120000&&
+  !confirm('兩分鐘內送過一模一樣的內容。\n要補送給沒收到的人，請按那則訊息下的「再送一次」（已收到的人不會重複顯示）。\n\n還是要發成一則新訊息嗎？'))return;
+ sendLock=true;updBusy();
+ try{
+  try{await ensureCtx()}catch(e){flash('音訊無法啟動');return}
+  const {pkt,s,L,name}=await build(text);
+  const m={ch,sender:me.id,seq:s,L,name,text,ts:Date.now(),mine:true,status:'排隊中',raw:pack(pkt),acks:new Set()};
+  myRaw.set(m.raw,m);myByHash.set(await h4(m.raw),m);lastSent={ch,text,t:Date.now()};
+  addMsg(m);$('msg').value='';count();
+  enqueue(m.raw,()=>afterPlay(m),m);
+ }finally{sendLock=false;updBusy()}
 }
 $('send').onclick=send;$('msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!$('send').disabled)send()}});
 
@@ -350,12 +389,26 @@ $('sClose').onclick=()=>$('sDlg').close();
 
 // settings
 $('setBtn').onclick=()=>$('cDlg').showModal();$('cClose').onclick=()=>$('cDlg').close();
-const cfg=LS.get('cfg',{proto:'GGWAVE_PROTOCOL_ULTRASOUND_FASTEST',vol:30,relay:false,lbt:true});
-$('proto').value=cfg.proto;$('vol').value=cfg.vol;$('relay').checked=cfg.relay;$('lbt').checked=cfg.lbt;$('volV').textContent=cfg.vol;
-for(const id of ['proto','vol','relay','lbt'])$(id).addEventListener('input',()=>{$('volV').textContent=$('vol').value;LS.set('cfg',{proto:$('proto').value,vol:+$('vol').value,relay:$('relay').checked,lbt:$('lbt').checked})});
+const cfg={proto:'GGWAVE_PROTOCOL_ULTRASOUND_FASTEST',vol:30,relay:false,lbt:true,ack:true,...LS.get('cfg',{})};
+$('proto').value=cfg.proto;$('vol').value=cfg.vol;$('relay').checked=cfg.relay;$('lbt').checked=cfg.lbt;$('ack').checked=cfg.ack;$('volV').textContent=cfg.vol;
+for(const id of ['proto','vol','relay','lbt','ack'])$(id).addEventListener('input',()=>{$('volV').textContent=$('vol').value;LS.set('cfg',{proto:$('proto').value,vol:+$('vol').value,relay:$('relay').checked,lbt:$('lbt').checked,ack:$('ack').checked})});
+
+// speaker hint
+function spkTip(bad){
+ $('spkT').textContent=bad?'⚠ 剛才那則本機麥克風沒聽到自己的訊號，喇叭可能沒開或音量太小。請調大音量、iPhone 關掉靜音（側邊開關）、拔掉耳機或藍牙，再按「再送一次」。'
+  :'🔊 訊息是用喇叭播出去的：請把音量調大、iPhone 關掉靜音模式（側邊開關）、不要接耳機或藍牙。超音波人耳聽不到是正常的，先按「測試喇叭」確認有聲音。';
+ $('spk').classList.add('on');$('spk').classList.toggle('bad',!!bad)}
+async function testSpeaker(){
+ try{await ensureCtx()}catch(e){flash('音訊無法啟動');return}
+ const g=ctx.createGain();g.gain.value=Math.max(.05,+$('vol').value/100*.6);g.connect(ctx.destination);
+ for(const t of [0,.3]){const o=ctx.createOscillator();o.frequency.value=880;o.connect(g);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.18)}
+ flash('有聽到兩聲「嗶」就代表喇叭正常')}
+$('spkTest').onclick=testSpeaker;$('cTest').onclick=testSpeaker;
+$('spkOk').onclick=()=>{$('spk').classList.remove('on');LS.set('spkOk',true)};
 
 // boot
 (async()=>{
+ if(!LS.get('spkOk',false))spkTip(false);
  $('name').value=LS.get('name','');
  try{await initId()}catch(e){me.id=hex(crypto.getRandomValues(new Uint8Array(4)));me.idb=Uint8Array.from(me.id.match(/../g).map(x=>parseInt(x,16)));$('myid').textContent=me.id}
  for(const g of LS.get('groups',[])){try{await addGroup(g.code,g.name)}catch(e){}}
