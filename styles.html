@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SonicChat 風格選擇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=VT323&family=Orbitron:wght@500;800&family=Share+Tech+Mono&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#050608;color:#ccc;font:15px/1.5 "Noto Sans TC",sans-serif;padding:20px 12px 60px}
+.intro{max-width:1200px;margin:0 auto 18px;color:#9aa}
+.intro h1{font:700 20px "JetBrains Mono",monospace;color:#eee;margin-bottom:6px}
+.grid{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.opt{width:360px;max-width:100%}
+.opt>h2{font:700 15px "JetBrains Mono",monospace;color:#eee;margin:0 0 4px}
+.opt>p{font-size:13px;color:#889;margin-bottom:10px;min-height:40px}
+.phone{height:680px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid #222}
+.log{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.mon{overflow:hidden;max-height:0;transition:max-height .25s}
+.mon.open{max-height:140px}
+canvas{display:block;width:100%;height:96px}
+.mini{display:inline-flex;gap:2px;align-items:flex-end;height:14px;vertical-align:middle}
+.mini i{width:3px;background:currentColor;display:block}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+
+/* ---------- A: terminal ---------- */
+.A{background:#020a04;color:#39ff6a;font-family:"JetBrains Mono","Noto Sans TC",monospace;font-size:13px;border-color:#0f3a1a}
+.A::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+.A .hd{padding:12px 12px 8px;border-bottom:1px dashed #1c6b33}
+.A .row1{display:flex;justify-content:space-between;align-items:center}
+.A .logo{font-weight:700;text-shadow:0 0 6px #39ff6a}
+.A .logo b{animation:blink 1s steps(1) infinite}
+.A .stat{display:flex;gap:10px;align-items:center;font-size:12px;color:#7dffa0}
+.A .tog{color:#39ff6a;font-size:12px;opacity:.8}
+.A .meta{font-size:11px;color:#1fa84a;margin-top:4px}
+.A .tabs{display:flex;gap:10px;padding:6px 12px;font-size:12px;border-bottom:1px dashed #1c6b33;color:#1fa84a}
+.A .tabs .on{color:#020a04;background:#39ff6a;padding:0 4px}
+.A .ln{white-space:pre-wrap}
+.A .ln .t{color:#1c8a3d}.A .ln .n{color:#b6ffca}.A .ln.me .n{color:#ffe14d}
+.A .ln .ack{color:#1fa84a;font-size:11px}
+.A .sys{color:#1c8a3d}
+.A .warn{color:#ff5f56}
+.A .cp{border-top:1px dashed #1c6b33;padding:10px 12px;display:flex;gap:6px;align-items:center}
+.A .cp span{text-shadow:0 0 6px #39ff6a}
+.A .cp .in{flex:1;color:#b6ffca}.A .cp .in::after{content:"█";animation:blink 1s steps(1) infinite}
+.A .cp button{border:1px solid #39ff6a;padding:2px 8px}
+.A canvas{border-bottom:1px dashed #1c6b33}
+
+/* ---------- B: cyberdeck neon ---------- */
+.B{background:radial-gradient(120% 60% at 50% 0,#0d1a2e 0,#05070d 60%);color:#d6f6ff;font-family:"Share Tech Mono","Noto Sans TC",monospace;font-size:13px;border-color:#123}
+.B::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:22px 22px}
+.B .hd{padding:12px;position:relative;border-bottom:1px solid #00f0ff55;background:linear-gradient(180deg,#0a1626,transparent)}
+.B .row1{display:flex;justify-content:space-between;align-items:center}
+.B .logo{font:800 20px Orbitron,sans-serif;letter-spacing:.12em;color:#00f0ff;text-shadow:0 0 10px #00f0ffaa}
+.B .logo small{color:#ff2bd6;font-size:10px;letter-spacing:.2em;display:block;text-shadow:0 0 8px #ff2bd6}
+.B .stat{display:flex;gap:8px;align-items:center;font-size:11px}
+.B .chip{border:1px solid #00f0ff;padding:2px 8px;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);color:#00f0ff;background:#00f0ff14}
+.B .chip.rx{color:#39ff9e;border-color:#39ff9e;background:#39ff9e14}
+.B .meta{display:flex;justify-content:space-between;font-size:10px;color:#5b8aa0;margin-top:6px;letter-spacing:.08em}
+.B .tog{color:#ff2bd6}
+.B .tabs{display:flex;gap:6px;padding:8px 12px;position:relative}
+.B .tabs span{border:1px solid #2a4a66;padding:2px 10px;font-size:11px;clip-path:polygon(6px 0,100% 0,100% 100%,0 100%,0 6px)}
+.B .tabs .on{border-color:#00f0ff;color:#00f0ff;background:#00f0ff1c;box-shadow:inset 0 0 10px #00f0ff44}
+.B .msg{position:relative;max-width:85%;padding:6px 10px;border-left:2px solid #00f0ff;background:linear-gradient(90deg,#00f0ff14,transparent)}
+.B .msg.me{align-self:flex-end;border-left:0;border-right:2px solid #ff2bd6;background:linear-gradient(270deg,#ff2bd61c,transparent);text-align:right}
+.B .msg .h{font-size:10px;color:#5b8aa0;letter-spacing:.06em}
+.B .msg .h b{color:#00f0ff}.B .msg.me .h b{color:#ff2bd6}
+.B .ack{color:#39ff9e}.B .warn{color:#ffb020}
+.B .sys{align-self:center;font-size:10px;color:#ffb020;letter-spacing:.1em}
+.B .cp{padding:10px 12px;display:flex;gap:8px;position:relative;border-top:1px solid #00f0ff44}
+.B .cp .in{flex:1;border:1px solid #2a4a66;padding:8px;color:#5b8aa0;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px)}
+.B .cp button{background:#ff2bd6;color:#05070d;font:800 12px Orbitron;letter-spacing:.1em;padding:0 14px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 0 14px #ff2bd6}
+.B .mon{position:relative}
+
+/* ---------- C: amber ops console ---------- */
+.C{background:#0d0a05;color:#ffb000;font-family:VT323,"Noto Sans TC",monospace;font-size:18px;line-height:1.25;border-color:#3a2a00}
+.C::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.55)),repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+.C .hd{padding:10px 12px;border-bottom:2px solid #ffb000}
+.C .row1{display:flex;justify-content:space-between;align-items:center}
+.C .logo{font-size:26px;letter-spacing:.06em;text-shadow:0 0 8px #ffb000aa}
+.C .stat{display:flex;gap:10px;align-items:center;font-size:16px}
+.C .rec{color:#0d0a05;background:#ffb000;padding:0 6px}
+.C .meta{font-size:14px;color:#a87400}
+.C .tog{font-size:16px}
+.C .tabs{display:flex;padding:0;border-bottom:1px solid #6b4a00;font-size:16px}
+.C .tabs span{padding:2px 10px;border-right:1px solid #6b4a00}.C .tabs .on{background:#ffb000;color:#0d0a05}
+.C .ln{display:grid;grid-template-columns:auto 1fr;gap:0 8px}
+.C .ln .t{color:#a87400}.C .ln.me .n{color:#fff1c2}
+.C .ack{color:#a87400;font-size:15px}.C .warn{color:#ff4d2e}
+.C .sys{color:#ff4d2e}
+.C .cp{border-top:2px solid #ffb000;padding:8px 12px;display:flex;gap:8px}
+.C .cp .in{flex:1}.C .cp .in::after{content:"_";animation:blink 1s steps(1) infinite}
+.C .cp button{background:#ffb000;color:#0d0a05;padding:0 10px;font-size:18px}
+@keyframes blink{50%{opacity:0}}
+.pick{margin-top:10px;font:13px "JetBrains Mono",monospace;color:#889}
+</style>
+</head>
+<body>
+<div class="intro">
+ <h1>// SonicChat 風格選擇</h1>
+ <div>三種方向，內容相同。點 header 的「▾ SCAN」可以展開／收起訊號監視器；收起時，麥克風狀態和小訊號條留在 header 上。回覆 A／B／C，也可以混搭（例如「B 的版面＋A 的字體」）。</div>
+</div>
+<div class="grid">
+
+<section class="opt">
+ <h2>A ─ TERMINAL</h2>
+ <p>黑底綠字終端機、掃描線、IRC 式逐行紀錄、<code>&gt;_</code> 輸入提示。最 hacky、最樸素。</p>
+ <div class="phone A">
+  <div class="hd">
+   <div class="row1"><span class="logo">sonic@chat:~$<b>_</b></span>
+    <span class="stat">[MIC:ON] <span class="mini" data-n="6"></span> <button class="tog">[+]scan</button></span></div>
+   <div class="meta">id=e7888d2e · ch=public · proto=ultra/fastest · rx</div>
+  </div>
+  <div class="mon"><canvas data-c="#39ff6a"></canvas></div>
+  <div class="tabs"><span class="on">#public</span><span>#🔒ops</span><span>+join</span></div>
+  <div class="log">
+   <div class="ln sys">-- listening on 15–20 kHz --</div>
+   <div class="ln"><span class="t">[12:03]</span> <span class="n">&lt;neo#3fa1&gt;</span> 有人在嗎</div>
+   <div class="ln me"><span class="t">[12:03]</span> <span class="n">&lt;you#e788&gt;</span> 在，訊號清楚<br><span class="ack">   └ ack ✓ 1 · 🔊 self-echo ok</span></div>
+   <div class="ln warn">!! 漏收 #3fa1 1 則 → 已要求補送</div>
+   <div class="ln"><span class="t">[12:04]</span> <span class="n">&lt;neo#3fa1&gt;</span> 收到，轉到私密頻道</div>
+  </div>
+  <div class="cp"><span>&gt;</span><span class="in">輸入訊息</span><button>TX</button></div>
+ </div>
+</section>
+
+<section class="opt">
+ <h2>B ─ CYBERDECK</h2>
+ <p>霓虹青＋洋紅、切角面板、網格背景、HUD 標籤。最有科幻感，像 cyberpunk 的隨身終端。</p>
+ <div class="phone B">
+  <div class="hd">
+   <div class="row1"><span class="logo">SONIC//CHAT<small>NEAR-ULTRASONIC LINK</small></span>
+    <span class="stat"><span class="chip rx">● RX</span><span class="mini" data-n="6" style="color:#00f0ff"></span><button class="tog">▾ SCAN</button></span></div>
+   <div class="meta"><span>NODE e7888d2e</span><span>CH PUBLIC</span><span>15–20 kHz</span></div>
+  </div>
+  <div class="mon"><canvas data-c="#00f0ff"></canvas></div>
+  <div class="tabs"><span class="on">PUBLIC</span><span>🔒 OPS</span><span>＋</span></div>
+  <div class="log">
+   <div class="sys">▸ LINK ESTABLISHED</div>
+   <div class="msg"><div class="h"><b>NEO</b> #3fa1 · 12:03</div>有人在嗎</div>
+   <div class="msg me"><div class="h"><b>YOU</b> · 12:03 · <span class="ack">ACK ✓1</span></div>在，訊號清楚</div>
+   <div class="sys">⚠ PACKET LOSS · #3fa1 ×1 · RESEND REQ</div>
+   <div class="msg"><div class="h"><b>NEO</b> #3fa1 · 12:04</div>收到，轉到私密頻道</div>
+  </div>
+  <div class="cp"><span class="in">// 輸入訊息</span><button>TX</button></div>
+ </div>
+</section>
+
+<section class="opt">
+ <h2>C ─ AMBER OPS</h2>
+ <p>琥珀色 CRT、粗像素字、暗角、反白標籤。像老式軍用／無線電操作台，復古駭客。</p>
+ <div class="phone C">
+  <div class="hd">
+   <div class="row1"><span class="logo">SONICCHAT</span>
+    <span class="stat"><span class="rec">MIC</span><span class="mini" data-n="6"></span><button class="tog">[SCAN ▾]</button></span></div>
+   <div class="meta">NODE E7888D2E // CH PUBLIC // RX ARMED</div>
+  </div>
+  <div class="mon"><canvas data-c="#ffb000"></canvas></div>
+  <div class="tabs"><span class="on">PUBLIC</span><span>OPS🔒</span><span>+</span></div>
+  <div class="log">
+   <div class="sys">&gt;&gt; CARRIER DETECT</div>
+   <div class="ln"><span class="t">12:03</span><span><span class="n">NEO.3FA1:</span> 有人在嗎</span></div>
+   <div class="ln me"><span class="t">12:03</span><span><span class="n">YOU:</span> 在，訊號清楚<br><span class="ack">ACK 1 / ECHO OK</span></span></div>
+   <div class="sys">** LOST 1 FROM 3FA1 — REQ RESEND</div>
+   <div class="ln"><span class="t">12:04</span><span><span class="n">NEO.3FA1:</span> 收到，轉到私密頻道</span></div>
+  </div>
+  <div class="cp"><span class="in">&gt; </span><button>SEND</button></div>
+ </div>
+</section>
+
+</div>
+<script>
+// toggle monitor
+document.querySelectorAll('.phone').forEach(ph=>{
+ const t=ph.querySelector('.tog'),m=ph.querySelector('.mon');
+ const lbl={A:['[+]scan','[-]scan'],B:['▾ SCAN','▴ SCAN'],C:['[SCAN ▾]','[SCAN ▴]']}[ph.classList[1]];
+ t.onclick=()=>{m.classList.toggle('open');t.textContent=lbl[+m.classList.contains('open')]};
+});
+// mini meters
+const minis=[...document.querySelectorAll('.mini')];
+minis.forEach(e=>{for(let i=0;i<+e.dataset.n;i++)e.appendChild(document.createElement('i'))});
+// fake spectrum
+const cvs=[...document.querySelectorAll('canvas')];
+let burst=0;
+function frame(t){
+ const active=(t%6000)<1800; burst=active?1:burst*.9;
+ minis.forEach(e=>[...e.children].forEach((b,i)=>{b.style.height=(3+Math.random()*(burst*11)+(i%2))+'px';b.style.opacity=.5+burst*.5}));
+ cvs.forEach(c=>{const W=c.clientWidth,H=c.clientHeight;if(!W)return;const d=devicePixelRatio||1;
+  if(c.width!==W*d){c.width=W*d;c.height=H*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+  x.fillStyle=c.dataset.c;const n=70;
+  for(let i=0;i<n;i++){const f=i/n;let v=.08+Math.random()*.08;if(active&&f>.2&&f<.85&&Math.sin(i*1.7+t/90)>.3)v+=.5+Math.random()*.3;
+   x.globalAlpha=.85;x.fillRect(i*W/n,H-v*H,W/n-1,v*H)}
+  x.globalAlpha=.6;x.font='10px monospace';for(let k=15;k<=20;k++){const px=(k-14)/7*W;x.fillText(k+'k',px,H-2)}});
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
