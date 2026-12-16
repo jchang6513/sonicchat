@@ -3,108 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>音波聊天原型</title>
-<meta name="claude:search" content="A prototype chat app that sends short text messages between nearby devices as near-ultrasonic sound, with no account. People pick a nickname, chat in a public channel, or create a private group protected by a numeric code shared by QR code, link or file. It shows a live spectrum of the 15–20 kHz band and orders messages with a logical clock. Similar to data-over-sound or acoustic messaging tools.">
+<meta name="theme-color" content="#1c1c1c">
+<title>SonicChat</title>
+<meta name="claude:search" content="A prototype chat app that sends short text messages between nearby devices as near-ultrasonic sound, with no account. People pick a nickname, chat in a public channel, or create a private group protected by a numeric code shared by QR code, link or file. Retro terminal look with a collapsible 15-20 kHz spectrum monitor, delivery receipts and a logical clock. Similar to data-over-sound or acoustic messaging tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--sky:#4fb3e8;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mute:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dce6ef,#1e3048);--card:light-dark(#f2f7fb,#12233a);--acc:#ff7a1a;--band:light-dark(#4fb3e8,#123a5c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Apprentice palette: https://terminalcolors.com/themes/apprentice/default/ */
+:root{color-scheme:dark;
+ --bg:#262626;--panel:#1c1c1c;--fg:#bcbcbc;--dim:#6c6c6c;--line:#444444;
+ --acc:#87afd7;--inv:#262626;--name:#5fafaf;--me:#ffffaf;--ok:#87af87;--warn:#ff8700;--err:#af5f5f;--sys:#8787af}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:20px/1.25 VT323,"Noto Sans TC",monospace;overflow-x:clip;display:flex;flex-direction:column}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
 button,input,select{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:0 16px;cursor:pointer;background:var(--card);font-weight:500}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.pri{background:var(--acc);color:#fff}
-input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);width:100%}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-.small{font-size:13px;color:var(--mute)}
+button{min-height:40px;border:1px solid var(--line);border-radius:0;padding:0 12px;cursor:pointer;background:var(--panel)}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.pri{background:var(--acc);color:var(--inv);border-color:var(--acc)}
+input,select{min-height:40px;font-size:18px;border:1px solid var(--line);border-radius:0;padding:0 10px;background:var(--panel);width:100%}
+input::placeholder{color:var(--dim)}
+input[type=checkbox]{accent-color:var(--acc)}
+input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px;width:100%}
+.small{font-size:16px;color:var(--dim)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{background:var(--panel);border-bottom:2px solid var(--acc);padding:8px 0 6px;flex:none}
+.row1{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.logo{font-size:28px;letter-spacing:.06em;color:var(--acc);text-shadow:0 0 8px rgba(135,175,215,.45);margin:0;font-weight:400}
+.stat{display:flex;gap:8px;align-items:center;font-size:18px}
+#listen{min-height:28px;padding:0 6px;border:0;background:var(--err);color:var(--inv)}
+#listen.on{background:var(--ok)}
+#listen.wait{background:var(--warn)}
+#mini{display:inline-flex;gap:2px;align-items:flex-end;height:16px;color:var(--acc)}
+#mini i{width:3px;height:2px;background:currentColor;display:block}
+#scanBtn{min-height:28px;padding:0 4px;border:0;background:none;color:var(--sys)}
+.meta{font-size:16px;color:var(--dim);display:flex;flex-wrap:wrap;gap:0 6px}
+.meta b{font-weight:400;color:var(--fg)}
+#busy{color:var(--warn)}
+#mon{overflow:hidden;max-height:0;transition:max-height .2s;background:var(--panel);flex:none}
+#mon.open{max-height:140px;border-bottom:1px solid var(--line)}
+#viz{display:block;width:100%;height:110px}
+#warn{display:none;color:var(--warn);border:1px solid var(--warn);padding:6px 10px;margin:8px 0 0;font-size:18px}
+
+/* main */
+main{flex:1;overflow:auto}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin:10px 0 8px}
+.me .lb{color:var(--dim)}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+.tabs button{flex:none;min-height:32px;border:0;border-right:1px solid var(--line);background:none;color:var(--dim);font-size:18px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--inv)}
+.tabs button.un{color:var(--me)}
+#log{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#log .ln{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}
+#log .t{color:var(--dim)}
+#log .n{color:var(--name)}#log .n i{font-style:normal;color:var(--dim)}
+#log .mine .n{color:var(--me)}
+#log .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+#log .st{font-size:16px;color:var(--dim);display:flex;gap:0 8px;flex-wrap:wrap;align-items:center}
+#log .ok{color:var(--ok)}#log .w{color:var(--warn)}
+#log .sys{color:var(--sys)}#log .sys.warn{color:var(--warn)}
+#log .empty{color:var(--dim)}
+.rs{min-height:24px;padding:0 6px;font-size:16px;border-color:var(--dim)}
+
+/* compose */
+.comp{flex:none;background:var(--panel);border-top:2px solid var(--acc);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.comp .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.comp .pr{color:var(--acc)}
+#cnt{margin-top:2px}
+#cnt.over{color:var(--warn)}
+#spk{display:none;border:1px solid var(--warn);color:var(--warn);padding:6px 10px;margin-bottom:8px;font-size:15px;line-height:1.35}
+#spk.on{display:block}#spk.bad{border-color:var(--err);color:#ff8700;background:rgba(175,95,95,.12)}
+#spk .two{margin-top:6px}#spk button{min-height:32px;font-size:17px}
+
+/* dialogs */
+dialog{border:1px solid var(--acc);border-radius:0;padding:0;width:min(520px,calc(100% - 20px));background:var(--bg);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.dl{padding:14px;display:grid;gap:10px}
+.dl h2{font-size:24px;font-weight:400;color:var(--acc);margin:0;border-bottom:1px solid var(--line);padding-bottom:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+.code{font-size:34px;letter-spacing:.08em;text-align:center;background:var(--panel);border:1px solid var(--line);padding:10px;overflow-wrap:anywhere;color:var(--me)}
+#qr{display:flex;justify-content:center}
+#qr img,#qr canvas{background:#fff;padding:10px;max-width:100%}
+label.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-size:18px}
+label.chk input{width:20px;min-height:20px}
+hr{border:0;border-top:1px dashed var(--line);margin:2px 0}
 </style>
 </head>
 <body>
 
-<style>
-header{background:var(--band);color:#fff;padding:14px 0 12px}
-header h1{font:600 32px/1.05 Outfit,"Noto Sans TC",sans-serif;margin:0}
-.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-#viz{display:block;width:100%;height:120px;margin-top:12px;border-radius:12px;background:rgba(16,34,58,.35)}
-.meta{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:8px;font-size:13px;opacity:.95}
-#listen{background:#fff;color:#10223a}
-#listen.on{background:var(--acc);color:#fff}
-#warn{display:none;background:#fff3e8;color:#7a3500;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
-</style>
 <header>
  <div class="wrap">
-  <div class="top">
-   <h1>音波聊天</h1>
-   <button id="listen">開始接收</button>
+  <div class="row1">
+   <h1 class="logo">SONICCHAT</h1>
+   <div class="stat">
+    <button id="listen" title="麥克風（接收）">MIC OFF</button>
+    <span id="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <button id="scanBtn" aria-expanded="false" aria-controls="mon">[SCAN +]</button>
+   </div>
   </div>
-  <canvas id="viz" aria-label="15 到 20 kHz 頻段即時頻譜"></canvas>
-  <div class="meta"><span id="st">待機中</span><span>裝置 ID：<b id="myid">…</b></span><span id="busy"></span></div>
+  <div class="meta"><span>NODE <b id="myid">...</b></span><span>//</span><span id="chName">CH PUBLIC</span><span>//</span><span id="st">待機中</span><span id="busy"></span></div>
   <div id="warn"></div>
  </div>
 </header>
+<div id="mon"><canvas id="viz" aria-label="15 到 20 kHz 頻段即時頻譜"></canvas></div>
 
-<style>
-.me{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:14px 0 10px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.tabs button{flex:none;border:1px solid var(--line);background:var(--bg)}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#log{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px;min-height:40vh}
-#log li{max-width:85%;background:var(--card);border-radius:14px;padding:8px 12px}
-#log li.mine{align-self:flex-end;background:var(--sky);color:#06223a}
-#log .h{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap}
-#log li.mine .h{color:#0b3557}
-#log .t{white-space:pre-wrap;overflow-wrap:anywhere}
-#log .gap{align-self:center;max-width:none;background:none;color:var(--acc);font-size:13px;padding:0}
-#log .empty{align-self:center;background:none;color:var(--mute);max-width:none;text-align:center}
-#log .w{color:#8a1c00;font-weight:700}
-#log li.mine .ok{color:#0b5a2a;font-weight:700}
-.rs{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;background:rgba(255,255,255,.5)}
-</style>
-<main class="wrap">
- <div class="me">
-  <input id="name" maxlength="16" placeholder="你的暱稱（隨便取）" aria-label="暱稱">
-  <button id="setBtn" aria-label="設定">設定</button>
+<main>
+ <div class="wrap">
+  <div class="me">
+   <span class="lb">NICK&gt;</span>
+   <input id="name" maxlength="16" placeholder="你的暱稱（隨便取）" aria-label="暱稱">
+   <button id="setBtn" aria-label="設定">[SET]</button>
+  </div>
+  <div class="tabs" id="tabs" role="toolbar" aria-label="頻道"></div>
+  <ul id="log" aria-live="polite"></ul>
  </div>
- <div class="tabs" id="tabs" role="toolbar" aria-label="頻道"></div>
- <ul id="log" aria-live="polite"></ul>
 </main>
 
-<style>
-.comp{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
-.comp .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-#cnt.over{color:var(--acc);font-weight:700}
-#spk{display:none;background:#fff3e8;color:#7a3500;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}
-#spk.on{display:block}#spk.bad{background:#ffe1d6;color:#7a1500}
-#spk .two{margin-top:6px}#spk button{min-height:36px;background:#fff}
-</style>
 <div class="comp">
  <div class="wrap">
-  <div id="spk" role="status"><span id="spkT"></span><div class="two"><button id="spkTest">測試喇叭（會嗶兩聲）</button><button id="spkOk">知道了</button></div></div>
-  <div class="row"><input id="msg" placeholder="輸入訊息" aria-label="訊息" autocomplete="off"><button id="send" class="pri">送出</button></div>
+  <div id="spk" role="status"><span id="spkT"></span><div class="two"><button id="spkTest">[測試喇叭]</button><button id="spkOk">[知道了]</button></div></div>
+  <div class="row"><span class="pr">&gt;</span><input id="msg" placeholder="輸入訊息" aria-label="訊息" autocomplete="off"><button id="send" class="pri">SEND</button></div>
   <div class="small" id="cnt"></div>
  </div>
 </div>
 
-<style>
-dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
-dialog::backdrop{background:rgba(6,16,30,.55)}
-.dl{padding:18px;display:grid;gap:12px}
-.dl h2{font:600 22px/1.2 Outfit,"Noto Sans TC",sans-serif;margin:0}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.code{font:600 28px/1.2 Outfit,monospace;letter-spacing:.04em;text-align:center;background:var(--card);border-radius:12px;padding:12px;overflow-wrap:anywhere}
-#qr{display:flex;justify-content:center}
-#qr img,#qr canvas{background:#fff;padding:10px;border-radius:12px;max-width:100%}
-label.chk{display:flex;gap:10px;align-items:center;min-height:44px}
-label.chk input{width:22px;min-height:22px}
-hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-</style>
 <dialog id="gDlg">
  <div class="dl">
-  <h2>私密群組</h2>
+  <h2>&gt; 私密群組</h2>
   <p class="small" style="margin:0">群組用一組數字當密碼。拿到數字的人才能解開訊息；沒有的人只會收到一串雜訊。</p>
   <input id="gName" maxlength="20" placeholder="群組名稱（只存在你手機上）">
   <div class="two"><button id="gNew" class="pri">產生新的數字密碼</button></div>
@@ -118,7 +148,7 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 <dialog id="sDlg">
  <div class="dl">
-  <h2 id="sTitle">分享群組</h2>
+  <h2 id="sTitle">&gt; 分享群組</h2>
   <div class="code" id="sCode"></div>
   <div id="qr"></div>
   <div class="small">對方用相機掃 QR code 會開啟加入連結；也可以直接唸數字給他。</div>
@@ -130,19 +160,19 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 <dialog id="cDlg">
  <div class="dl">
-  <h2>傳輸設定</h2>
+  <h2>&gt; 傳輸設定</h2>
   <label class="small">音波模式
    <select id="proto">
-    <option value="GGWAVE_PROTOCOL_ULTRASOUND_FASTEST">超音波・最快</option>
-    <option value="GGWAVE_PROTOCOL_ULTRASOUND_FAST">超音波・快</option>
-    <option value="GGWAVE_PROTOCOL_ULTRASOUND_NORMAL">超音波・穩定</option>
-    <option value="GGWAVE_PROTOCOL_AUDIBLE_FAST">可聽見・測試用</option>
+    <option value="GGWAVE_PROTOCOL_ULTRASOUND_FASTEST">超音波 / 最快</option>
+    <option value="GGWAVE_PROTOCOL_ULTRASOUND_FAST">超音波 / 快</option>
+    <option value="GGWAVE_PROTOCOL_ULTRASOUND_NORMAL">超音波 / 穩定</option>
+    <option value="GGWAVE_PROTOCOL_AUDIBLE_FAST">可聽見 / 測試用</option>
    </select></label>
   <label class="small">音量 <span id="volV"></span><input type="range" id="vol" min="5" max="100" step="5"></label>
   <label class="chk"><input type="checkbox" id="relay"> 幫忙轉發別人的訊息（延伸距離，每則只轉一次）</label>
   <label class="chk"><input type="checkbox" id="lbt" checked> 對講機模式：收到訊號時暫停發送，排隊的訊息等頻道空了再送</label>
-  <label class="chk"><input type="checkbox" id="ack" checked> 收到訊息時自動回傳回條（讓對方知道送達；每則最多 3 人回，各佔約 1–2 秒頻道）</label>
-  <button id="cTest">測試喇叭（會嗶兩聲）</button>
+  <label class="chk"><input type="checkbox" id="ack" checked> 收到訊息時自動回傳回條（讓對方知道送達；每則最多 3 人回，各佔約 1-2 秒頻道）</label>
+  <button id="cTest">[測試喇叭] 會嗶兩聲</button>
   <div class="small">發送端與接收端的模式不必相同，接收會自動辨識。</div>
   <div class="two"><button id="cClose" class="pri">完成</button></div>
  </div>
@@ -174,8 +204,8 @@ async function initId(){
   st={id:hex(h.slice(0,4)),priv};LS.set('id',st)}
  me.id=st.id;me.idb=Uint8Array.from(st.id.match(/../g).map(x=>parseInt(x,16)));$('myid').textContent=me.id;
 }
-let seq=LS.get('seq',0),clock=LS.get('clock',0);
-const nextSeq=()=>{seq=(seq+1)&0xffff;LS.set('seq',seq);return seq};
+const seqs=LS.get('seqs',{pub:LS.get('seq',0)});let clock=LS.get('clock',0);
+const nextSeq=c=>{seqs[c]=((seqs[c]||0)+1)&0xffff;LS.set('seqs',seqs);return seqs[c]};
 const tick=r=>{clock=((r==null?clock:Math.max(clock,r))+1)&0xffff;LS.set('clock',clock);return clock};
 
 // ---------- groups (numeric code -> key) ----------
@@ -206,22 +236,26 @@ function addMsg(m){
  msgs.push(m);render();return true;
 }
 const cmpL=(a,b)=>{const d=((a.L-b.L+65536)&0xffff);return d===0?0:(d<32768?1:-1)};
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function render(){
  const list=msgs.filter(m=>m.ch===ch).sort((a,b)=>cmpL(a,b)||(a.sender<b.sender?-1:a.sender>b.sender?1:a.seq-b.seq));
  const log=$('log');
- if(!list.length){log.innerHTML=`<li class="empty">${ch==='pub'?'公開頻道：附近開著這個 app 的人都收得到。':'私密群組：只有輸入同一組數字的人看得懂。'}${undecodable&&ch==='pub'?`<br>收到 ${undecodable} 則你沒有密碼的私密訊息`:''}</li>`;return}
- log.innerHTML=list.map((m,i)=>(m.gap?`<li class="gap">⚠ ${esc(m.name)} 中間漏收了 ${m.gap} 則</li>`:'')+
-  `<li class="${m.mine?'mine':''}"><div class="h"><b>${esc(m.name||'匿名')}</b><span>#${esc(m.sender)}</span><span>${new Date(m.ts).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</span><span title="邏輯時鐘">L${m.L}</span>${m.relayed?'<span>轉發</span>':''}${m.mine?statusHtml(m):''}</div><div class="t">${esc(m.text)}</div>${m.mine&&m.status!=='傳送中…'&&m.status!=='排隊中'?`<button class="rs" data-i="${msgs.indexOf(m)}">再送一次</button>`:''}</li>`).join('');
+ const head=`<li class="sys">&gt;&gt; ${ch==='pub'?'公開頻道：附近開著這個頁面的人都收得到':'私密群組：只有輸入同一組數字的人看得懂'}</li>`+
+  (undecodable&&ch==='pub'?`<li class="sys">&gt;&gt; 收到 ${undecodable} 則你沒有密碼的私密訊息</li>`:'');
+ if(!list.length){log.innerHTML=head+'<li class="empty">-- 還沒有訊息 --</li>';return}
+ log.innerHTML=head+list.map(m=>(m.gap?`<li class="sys warn">** 漏收 ${esc(m.name||'ANON')}.${esc(m.sender.toUpperCase())} ${m.gap} 則</li>`:'')+
+  `<li class="ln${m.mine?' mine':''}"><span class="t">${hhmm(m.ts)}</span><div><span class="n">${esc(m.mine?'YOU':(m.name||'ANON'))}<i>.${esc(m.sender.slice(0,4).toUpperCase())}</i>:</span> <span class="tx">${esc(m.text)}</span>`+
+  `<div class="st"><span title="邏輯時鐘">L${m.L}</span>${m.relayed?'<span>[RELAY]</span>':''}${m.mine?statusHtml(m):''}${m.mine&&m.status!=='傳送中...'&&m.status!=='排隊中'?`<button class="rs" data-i="${msgs.indexOf(m)}">[再送一次]</button>`:''}</div></div></li>`).join('');
  log.lastElementChild.scrollIntoView({block:'end'});
 }
 const ACK_WAIT=15000,ACK_MAX=3;
 function statusHtml(m){
  const n=m.acks?m.acks.size:0;let t=m.status,cls='';
- if(n){t=`✓ ${n} 人收到`;cls='ok'}
- else if(m.played&&m.status==='已播出')t=Date.now()-m.played>ACK_WAIT?'已播出・沒有收到回條':'已播出・等待回條…';
+ if(n){t=`[ACK ${n}] ${n} 人收到`;cls='ok'}
+ else if(m.played&&m.status==='已播出')t=Date.now()-m.played>ACK_WAIT?'[SENT] 沒有收到回條':'[SENT] 等待回條...';
  let o=`<span class="${cls}" title="${n?'回條來自 #'+[...m.acks].join(' #'):'回條：對方收到後會自動回傳，需要對方開著接收和喇叭'}">${esc(t)}</span>`;
- if(m.selfHeard)o+='<span title="本機麥克風聽到自己送出的訊號">🔊 有播出</span>';
- else if(m.noSelf)o+='<span class="w">⚠ 本機沒聽到自己，喇叭可能沒開</span>';
+ if(m.selfHeard)o+='<span class="ok" title="本機麥克風聽到自己送出的訊號">[ECHO OK]</span>';
+ else if(m.noSelf)o+='<span class="w">[!] 本機沒聽到自己，喇叭可能沒開</span>';
  return o}
 function afterPlay(m){
  m.status='已播出';m.played=Date.now();render();setTimeout(render,ACK_WAIT+100);
@@ -235,7 +269,7 @@ function header(name){const nb=enc.encode(name).slice(0,15);return nb}
 function innerBytes(s,L,nb,tb){return Uint8Array.of(...me.idb,s>>8,s&255,L>>8,L&255,nb.length,...nb,...tb)}
 function overhead(){const nb=enc.encode($('name').value.trim()).slice(0,15).length;return (ch==='pub'?1:1+2+12+16)+4+2+2+1+nb}
 async function build(text){
- const nb=header($('name').value.trim()),tb=enc.encode(text),s=nextSeq(),L=tick();
+ const nb=header($('name').value.trim()),tb=enc.encode(text),s=nextSeq(ch),L=tick();
  const inner=innerBytes(s,L,nb,tb);let pkt;
  if(ch==='pub')pkt=Uint8Array.of(1,...inner);
  else{const g=groups.find(x=>x.gidh===ch);const iv=crypto.getRandomValues(new Uint8Array(12));const ad=Uint8Array.of(2,...g.gid);
@@ -271,70 +305,92 @@ async function onPacket(codes){
 // ---------- audio ----------
 let gg=null,ctx=null,tx=null,rx=null,an=null,mic=false,sending=false,lastBusy=0,floor=-100;
 const ready=ggwave_factory().then(g=>{gg=g}).catch(()=>flash('音波函式庫載入失敗',1));
-async function ensureCtx(){
+async function ensureCtx(wait=true){
  await ready;if(!gg)throw new Error('no ggwave');
  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();
   const p=gg.getDefaultParameters();p.sampleRateInp=ctx.sampleRate;p.sampleRateOut=ctx.sampleRate;
   tx=gg.init(p);rx=gg.init(p);
-  an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.3;draw()}
- if(ctx.state==='suspended')await ctx.resume();
+  an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.3;
+  ctx.onstatechange=updMic}
+ // browsers only let audio start after a tap; without one, resume() may never settle
+ if(ctx.state!=='running'){if(wait)await ctx.resume();else ctx.resume().catch(()=>{})}
 }
-async function startMic(){
- await ensureCtx();
+const idleSt=()=>!mic?'待機中':ctx&&ctx.state!=='running'?'點畫面任一處開始接收':'接收中，請保持畫面開啟';
+function updMic(){const b=$('listen'),run=mic&&ctx&&ctx.state==='running';
+ b.textContent=run?'MIC ON':mic?'MIC TAP':'MIC OFF';b.className=run?'on':mic?'wait':'';
+ b.title=run?'接收中':mic?'點畫面任一處開始接收':'點這裡開啟麥克風';if(!sending)setSt(idleSt())}
+let micStarting=false;
+async function startMic(wait=true){
+ if(mic||micStarting)return;micStarting=true;
+ try{await ensureCtx(wait)}finally{micStarting=false}
  let stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false}})}
- catch(e){warn('這個畫面不能使用麥克風，所以只能「發送」。要測試接收，請把 HTML 檔放到 https 網址（例如 GitHub Pages）或在電腦上用 localhost 開啟。');return}
+ catch(e){warn(window.isSecureContext?'[!] 沒有麥克風權限，只能發送。請在瀏覽器設定允許麥克風，再點右上角 MIC OFF。':'[!] 這個網址不能使用麥克風，只能發送。請用 https 網址開啟。');updMic();return}
  const src=ctx.createMediaStreamSource(stream);src.connect(an);
  const proc=ctx.createScriptProcessor(1024,1,1);
  proc.onaudioprocess=e=>{const f=new Float32Array(e.inputBuffer.getChannelData(0));
   const r=gg.decode(rx,new Int8Array(f.buffer));if(r&&r.length>0){const codes=Array.from(r).map(x=>x&255);lastBusy=Date.now();onPacket(codes)}};
  src.connect(proc);proc.connect(ctx.destination);
- mic=true;$('listen').textContent='接收中';$('listen').classList.add('on');setSt('接收中・請保持畫面開啟');
+ mic=true;$('warn').style.display='none';updMic();
 }
-$('listen').onclick=()=>{if(!mic)startMic().catch(e=>flash('無法啟動音訊：'+e.message))};
+$('listen').onclick=()=>{if(!mic)startMic().catch(e=>flash('無法啟動音訊：'+e.message));else if(ctx.state!=='running')ctx.resume()};
+// first tap/key anywhere unlocks audio
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})},{capture:true});
 
 const queue=[];
 function enqueue(raw,done,m,relay){if(queue.some(q=>q.raw===raw))return;queue.push({raw,done,m,relay});pump()}
 function pump(){
  if(sending||!queue.length)return;
  if($('lbt').checked&&mic&&Date.now()-lastBusy<900){setTimeout(pump,400+Math.random()*600);return}
- const it=queue.shift();sending=true;if(it.m){it.m.status='傳送中…';render()}
+ const it=queue.shift();sending=true;if(it.m){it.m.status='傳送中...';render()}
  const w=gg.encode(tx,it.raw,gg.ProtocolId[$('proto').value],+$('vol').value);
  const f=new Float32Array(new Int8Array(w).buffer);
  const buf=ctx.createBuffer(1,f.length,ctx.sampleRate);buf.getChannelData(0).set(f);
  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);s.connect(an);
- setSt((it.relay==='ack'?'回傳回條':it.relay?'轉發中':'發送中')+`・約 ${(f.length/ctx.sampleRate).toFixed(1)} 秒（超音波聽不到是正常的）`);
- s.onended=()=>{sending=false;setSt(mic?'接收中・請保持畫面開啟':'待機中');if(it.done)it.done();setTimeout(pump,300)};
+ setSt((it.relay==='ack'?'TX 回條':it.relay?'TX 轉發':'TX 發送')+` ${(f.length/ctx.sampleRate).toFixed(1)}s（超音波聽不到是正常的）`);
+ s.onended=()=>{sending=false;setSt(idleSt());if(it.done)it.done();setTimeout(pump,300)};
  s.start();
 }
 
 // spectrum of the high band
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COL={acc:css('--acc'),dim:css('--dim'),fg:css('--fg')};
+const bars=[...$('mini').children];
 function draw(){
+ const open=$('mon').classList.contains('open');
  const c=$('viz'),x=c.getContext('2d'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
- if(c.width!==W*dpr){c.width=W*dpr;c.height=H*dpr}
- x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ if(open){if(c.width!==W*dpr){c.width=W*dpr;c.height=H*dpr}
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.fillStyle=COL.dim;x.font='14px VT323,monospace'}
  const lo=14000,hi=Math.min(21000,ctx?ctx.sampleRate/2:21000);
- x.fillStyle='rgba(255,255,255,.7)';x.font='12px Outfit,sans-serif';
- for(let k=15;k<=20;k++){const px=(k*1000-lo)/(hi-lo)*W;x.fillRect(px,H-14,1,4);x.fillText(k+'k',px+3,H-4)}
- if(an){const d=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(d);
+ if(open)for(let k=15;k<=20;k++){const px=(k*1000-lo)/(hi-lo)*W;x.fillRect(px,H-14,1,4);x.fillText(k+'k',px+3,H-3)}
+ if(an&&ctx.state==='running'){const d=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(d);
   const bw=ctx.sampleRate/an.fftSize,i0=Math.floor(lo/bw),i1=Math.floor(hi/bw);let sum=0,mx=-200;
-  x.fillStyle='#ff7a1a';
-  for(let i=i0;i<i1;i++){const v=Math.max(-120,d[i]);sum+=v;mx=Math.max(mx,v);const h=(v+120)/90*(H-20);const px=(i-i0)/(i1-i0)*W;x.fillRect(px,H-18-h,Math.max(1,W/(i1-i0)-1),h)}
+  x.fillStyle=COL.acc;
+  for(let i=i0;i<i1;i++){const v=Math.max(-120,d[i]);sum+=v;mx=Math.max(mx,v);
+   if(open){const h=(v+120)/90*(H-20);const px=(i-i0)/(i1-i0)*W;x.fillRect(px,H-18-h,Math.max(1,W/(i1-i0)-1),h)}}
   const mean=sum/(i1-i0);floor=floor*.98+mean*.02;
+  // mini meter in the header: peak above the noise floor
+  const lvl=Math.max(0,Math.min(1,(mx-floor)/40));
+  bars.forEach((b,i)=>{b.style.height=(2+Math.max(0,lvl*14-Math.abs(i-2.5)*2+Math.random()*2))+'px'});
   if(!sending&&mx>floor+25)lastBusy=Date.now();updBusy()}
- else{x.fillStyle='rgba(255,255,255,.8)';x.fillText('點「開始接收」或送出訊息後顯示 14–21 kHz 頻譜',10,24)}
+ else{bars.forEach(b=>b.style.height='2px');
+  if(open){x.fillStyle=COL.fg;x.fillText(mic?'-- 點畫面任一處開始接收 --':'-- 麥克風未開啟 --',10,24)}}
  requestAnimationFrame(draw)
 }
+$('scanBtn').onclick=()=>{const o=$('mon').classList.toggle('open');$('scanBtn').textContent=o?'[SCAN -]':'[SCAN +]';$('scanBtn').setAttribute('aria-expanded',o);LS.set('scan',o)};
+if(LS.get('scan',false)){$('mon').classList.add('open');$('scanBtn').textContent='[SCAN -]';$('scanBtn').setAttribute('aria-expanded','true')}
+draw();
 
 // ---------- UI ----------
 function setSt(t){$('st').textContent=t}
 function warn(t){const w=$('warn');w.textContent=t;w.style.display='block'}
-let ft;function flash(t,keep){setSt(t);clearTimeout(ft);if(!keep)ft=setTimeout(()=>setSt(mic?'接收中・請保持畫面開啟':'待機中'),3500)}
+let ft;function flash(t,keep){setSt(t);clearTimeout(ft);if(!keep)ft=setTimeout(()=>setSt(idleSt()),3500)}
 const unread=new Set();function markTab(c){unread.add(c);tabs()}
 function tabs(){
- const t=[{id:'pub',n:'公開'},...groups.map(g=>({id:g.gidh,n:'🔒 '+g.name}))];
- $('tabs').innerHTML=t.map(x=>`<button data-c="${x.id}" aria-pressed="${x.id===ch}">${esc(x.n)}${unread.has(x.id)?' •':''}</button>`).join('')+
-  (ch!=='pub'?'<button data-share="1">分享此群組</button>':'')+'<button data-add="1">＋ 群組</button>';
+ const t=[{id:'pub',n:'PUBLIC'},...groups.map(g=>({id:g.gidh,n:g.name+'[ENC]'}))];
+ const cur=t.find(x=>x.id===ch);$('chName').textContent='CH '+(cur?cur.n:'PUBLIC');
+ $('tabs').innerHTML=t.map(x=>`<button data-c="${x.id}" aria-pressed="${x.id===ch}" class="${unread.has(x.id)?'un':''}">${esc(x.n)}${unread.has(x.id)?' *':''}</button>`).join('')+
+  (ch!=='pub'?'<button data-share="1">[分享]</button>':'')+'<button data-add="1">[+ 群組]</button>';
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.add){$('gHint').textContent='';$('gDlg').showModal();return}
@@ -350,7 +406,7 @@ let tooLong=false,wasBusy=null;
 let sendLock=false,lastSent=null;
 function updBusy(){const b=mic&&!sending&&Date.now()-lastBusy<900;
  $('send').disabled=b||tooLong||sendLock||!$('msg').value.trim();
- if(b!==wasBusy){wasBusy=b;$('send').textContent=b?'對方傳送中':'送出';$('busy').textContent=b?'📡 收到訊號，暫停發送':''}}
+ if(b!==wasBusy){wasBusy=b;$('send').textContent=b?'WAIT':'SEND';$('busy').textContent=b?'// [BUSY] 收到訊號，暫停發送':''}}
 $('msg').addEventListener('input',count);$('name').addEventListener('input',()=>{LS.set('name',$('name').value);count()});
 async function send(){
  if(sendLock||(mic&&!sending&&Date.now()-lastBusy<900))return;
@@ -371,13 +427,13 @@ $('send').onclick=send;$('msg').addEventListener('keydown',e=>{if(e.key==='Enter
 
 // group dialogs
 $('gClose').onclick=()=>$('gDlg').close();
-$('gNew').onclick=async()=>{$('gHint').textContent='產生中…';const g=await addGroup(genCode(),$('gName').value);$('gDlg').close();ch=g.gidh;tabs();render();count();openShare(g)};
+$('gNew').onclick=async()=>{$('gHint').textContent='產生中...';const g=await addGroup(genCode(),$('gName').value);$('gDlg').close();ch=g.gidh;tabs();render();count();openShare(g)};
 $('gCode').addEventListener('input',()=>{const n=$('gCode').value.replace(/\D/g,'').length;$('gHint').textContent=n&&n<10?`目前 ${n} 位數：位數太少容易被猜到，建議 12 位以上`:''});
-$('gJoin').onclick=async()=>{try{$('gHint').textContent='計算金鑰中…';const g=await addGroup($('gCode').value,$('gName').value);$('gDlg').close();$('gCode').value='';ch=g.gidh;tabs();render();count();flash('已加入 '+g.name)}catch(e){$('gHint').textContent=e.message}};
+$('gJoin').onclick=async()=>{try{$('gHint').textContent='計算金鑰中...';const g=await addGroup($('gCode').value,$('gName').value);$('gDlg').close();$('gCode').value='';ch=g.gidh;tabs();render();count();flash('已加入 '+g.name)}catch(e){$('gHint').textContent=e.message}};
 $('gFile').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());const g=await addGroup(String(j.code),j.name);$('gDlg').close();ch=g.gidh;tabs();render();count();flash('已加入 '+g.name)}catch(err){$('gHint').textContent='檔案格式不對'}e.target.value=''};
 let cur=null;
 const linkFor=g=>location.href.split('#')[0]+'#join-'+g.code+'-'+encodeURIComponent(g.name);
-function openShare(g){cur=g;$('sTitle').textContent='分享「'+g.name+'」';$('sCode').textContent=fmt(g.code);$('sMsg').textContent='';
+function openShare(g){cur=g;$('sTitle').textContent='> 分享「'+g.name+'」';$('sCode').textContent=fmt(g.code);$('sMsg').textContent='';
  $('qr').innerHTML='';try{new QRCode($('qr'),{text:linkFor(g),width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR code 無法產生'}
  $('sDlg').showModal()}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);$('sMsg').textContent=ok}catch(e){$('sMsg').textContent='無法自動複製，請手動選取：'+t}}
@@ -395,8 +451,8 @@ for(const id of ['proto','vol','relay','lbt','ack'])$(id).addEventListener('inpu
 
 // speaker hint
 function spkTip(bad){
- $('spkT').textContent=bad?'⚠ 剛才那則本機麥克風沒聽到自己的訊號，喇叭可能沒開或音量太小。請調大音量、iPhone 關掉靜音（側邊開關）、拔掉耳機或藍牙，再按「再送一次」。'
-  :'🔊 訊息是用喇叭播出去的：請把音量調大、iPhone 關掉靜音模式（側邊開關）、不要接耳機或藍牙。超音波人耳聽不到是正常的，先按「測試喇叭」確認有聲音。';
+ $('spkT').textContent=bad?'[!] 剛才那則本機麥克風沒聽到自己的訊號，喇叭可能沒開或音量太小。請調大音量、iPhone 關掉靜音（側邊開關）、拔掉耳機或藍牙，再按「再送一次」。'
+  :'[i] 訊息靠喇叭播出：音量調大、iPhone 關靜音（側邊開關）、不接耳機或藍牙。超音波聽不到是正常的，可按「測試喇叭」聽嗶聲確認。';
  $('spk').classList.add('on');$('spk').classList.toggle('bad',!!bad)}
 async function testSpeaker(){
  try{await ensureCtx()}catch(e){flash('音訊無法啟動');return}
@@ -414,8 +470,9 @@ $('spkOk').onclick=()=>{$('spk').classList.remove('on');LS.set('spkOk',true)};
  for(const g of LS.get('groups',[])){try{await addGroup(g.code,g.name)}catch(e){}}
  const h=location.hash.match(/^#join-(\d+)-?(.*)$/);
  if(h){try{const g=await addGroup(h[1],decodeURIComponent(h[2]||''));ch=g.gidh;flash('已透過連結加入 '+g.name);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
- tabs();render();count();
- if(!navigator.mediaDevices||!window.isSecureContext)warn('需要 https 或 localhost 才能使用麥克風接收。');
+ tabs();render();count();updMic();
+ if(!navigator.mediaDevices||!window.isSecureContext)warn('[!] 需要 https 或 localhost 才能使用麥克風接收。');
+ else startMic(false).catch(()=>updMic());
 })();
 }
 </script>
