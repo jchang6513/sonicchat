@@ -45,6 +45,7 @@ header{background:var(--panel);border-bottom:2px solid var(--acc);padding:8px 0 
 .meta{font-size:16px;color:var(--dim);display:flex;flex-wrap:wrap;gap:0 6px}
 .meta b{font-weight:400;color:var(--fg)}
 #busy{color:var(--warn)}
+.meta .src{margin-left:auto;color:var(--sys);text-decoration:none}.meta .src:hover{color:var(--acc);text-decoration:underline}
 #mon{overflow:hidden;max-height:0;transition:max-height .2s;background:var(--panel);flex:none}
 #mon.open{max-height:140px;border-bottom:1px solid var(--line)}
 #viz{display:block;width:100%;height:110px}
@@ -106,7 +107,7 @@ hr{border:0;border-top:1px dashed var(--line);margin:2px 0}
     <button id="scanBtn" aria-expanded="false" aria-controls="mon">[SCAN +]</button>
    </div>
   </div>
-  <div class="meta"><span>NODE <b id="myid">...</b></span><span>//</span><span id="chName">CH PUBLIC</span><span>//</span><span id="st">待機中</span><span id="busy"></span></div>
+  <div class="meta"><span>NODE <b id="myid">...</b></span><span>//</span><span id="chName">CH PUBLIC</span><span>//</span><span id="st">待機中</span><span id="busy"></span><a class="src" href="https://github.com/jchang6513/sonicchat" rel="noopener">[GITHUB]</a></div>
   <div id="warn"></div>
  </div>
 </header>
@@ -174,6 +175,7 @@ hr{border:0;border-top:1px dashed var(--line);margin:2px 0}
   <label class="chk"><input type="checkbox" id="ack" checked> 收到訊息時自動回傳回條（讓對方知道送達；每則最多 3 人回，各佔約 1-2 秒頻道）</label>
   <button id="cTest">[測試喇叭] 會嗶兩聲</button>
   <div class="small">發送端與接收端的模式不必相同，接收會自動辨識。</div>
+  <div class="small">原始碼：<a href="https://github.com/jchang6513/sonicchat" rel="noopener" style="color:var(--acc)">github.com/jchang6513/sonicchat</a></div>
   <div class="two"><button id="cClose" class="pri">完成</button></div>
  </div>
 </dialog>
