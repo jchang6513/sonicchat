@@ -1,0 +1,1 @@
+ggwave v0.4.0 (e035c75) from https://github.com/ggerganov/ggwave, MIT. Same version as the web build (npm ggwave@0.4.0).

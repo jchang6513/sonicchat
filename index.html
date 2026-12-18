@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1c1c1c">
 <title>SonicChat</title>
 <meta name="claude:search" content="A prototype chat app that sends short text messages between nearby devices as near-ultrasonic sound, with no account. People pick a nickname, chat in a public channel, or create a private group protected by a numeric code shared by QR code, link or file. Retro terminal look with a collapsible 15-20 kHz spectrum monitor, delivery receipts and a logical clock. Similar to data-over-sound or acoustic messaging tools.">
@@ -32,7 +32,7 @@ input[type=range]{accent-color:var(--acc);padding:0;border:0;background:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* header */
-header{background:var(--panel);border-bottom:2px solid var(--acc);padding:8px 0 6px;flex:none}
+header{background:var(--panel);border-bottom:2px solid var(--acc);padding:calc(8px + env(safe-area-inset-top)) 0 6px;flex:none}
 .row1{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .logo{font-size:28px;letter-spacing:.06em;color:var(--acc);text-shadow:0 0 8px rgba(135,175,215,.45);margin:0;font-weight:400}
 .stat{display:flex;gap:8px;align-items:center;font-size:18px}
@@ -173,6 +173,7 @@ hr{border:0;border-top:1px dashed var(--line);margin:2px 0}
   <label class="chk"><input type="checkbox" id="relay"> 幫忙轉發別人的訊息（延伸距離，每則只轉一次）</label>
   <label class="chk"><input type="checkbox" id="lbt" checked> 對講機模式：收到訊號時暫停發送，排隊的訊息等頻道空了再送</label>
   <label class="chk"><input type="checkbox" id="ack" checked> 收到訊息時自動回傳回條（讓對方知道送達；每則最多 3 人回，各佔約 1-2 秒頻道）</label>
+  <label class="chk" id="bgRow" style="display:none"><input type="checkbox" id="bgRx"> 背景接收：螢幕關掉或切到別的 app 也繼續收，收到訊息跳通知（較耗電，狀態列會一直亮橘點）</label>
   <button id="cTest">[測試喇叭] 會嗶兩聲</button>
   <div class="small">發送端與接收端的模式不必相同，接收會自動辨識。</div>
   <div class="small">原始碼：<a href="https://github.com/jchang6513/sonicchat" rel="noopener" style="color:var(--acc)">github.com/jchang6513/sonicchat</a></div>
@@ -287,7 +288,7 @@ function onAck(acker,h){if(acker===me.id)return;
 async function scheduleAck(raw){const h=await h4(raw);if(ackSent.has(h))return;ackSent.add(h);
  setTimeout(()=>{if((ackHeard.get(h)||new Set()).size>=ACK_MAX)return;
   enqueue(pack(Uint8Array.of(3,...me.idb,...h.match(/../g).map(x=>parseInt(x,16)))),null,null,'ack')},600+Math.random()*3000)}
-async function onPacket(codes){
+async function onPacket(codes,lateTs){
  const raw=String.fromCharCode(...codes);const b=unpack(codes);if(!b.length)return;
  const own=myRaw.get(raw);if(own){if(!own.selfHeard){own.selfHeard=true;own.noSelf=false;render()}return}
  if(b[0]===3){if(b.length>=9)onAck(hex(b.slice(1,5)),hex(b.slice(5,9)));return}
@@ -299,15 +300,22 @@ async function onPacket(codes){
    if(g){const pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(3,15),additionalData:b.slice(0,3)},g.key,b.slice(15)));m={ch:gh,...readInner(pt)}}
    else if(fresh){undecodable++;render()}}
  }catch(e){flash('收到一則損壞或密碼不符的訊息')}
- if(m&&m.sender!==me.id){tick(m.L);m.ts=Date.now();m.mine=false;const added=addMsg(m);if(added&&m.ch!==ch)markTab(m.ch);if(fresh&&$('ack').checked)scheduleAck(raw)}
+ if(m&&m.sender!==me.id){tick(m.L);m.ts=lateTs||Date.now();m.mine=false;const added=addMsg(m);if(added&&m.ch!==ch)markTab(m.ch);if(fresh&&!lateTs&&$('ack').checked)scheduleAck(raw)}
  // relay once, and skip if someone else already relayed it while we waited
- if(fresh&&$('relay').checked&&!(m&&m.sender===me.id)){setTimeout(()=>{if(rawHeard.get(raw)>1)return;enqueue(raw,null,null,true)},1500+Math.random()*2500)}
+ if(fresh&&!lateTs&&$('relay').checked&&!(m&&m.sender===me.id)){setTimeout(()=>{if(rawHeard.get(raw)>1)return;enqueue(raw,null,null,true)},1500+Math.random()*2500)}
 }
 
 // ---------- audio ----------
+// In the iPhone app (Capacitor) audio is native: SonicAudio plugin does ggwave encode/decode.
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const Sonic=NATIVE?((window.capacitorExports&&capacitorExports.registerPlugin)||Capacitor.registerPlugin)('SonicAudio'):null;
+const PROTO_ID={GGWAVE_PROTOCOL_AUDIBLE_NORMAL:0,GGWAVE_PROTOCOL_AUDIBLE_FAST:1,GGWAVE_PROTOCOL_AUDIBLE_FASTEST:2,
+ GGWAVE_PROTOCOL_ULTRASOUND_NORMAL:3,GGWAVE_PROTOCOL_ULTRASOUND_FAST:4,GGWAVE_PROTOCOL_ULTRASOUND_FASTEST:5};
+let nbins=null; // latest native spectrum: 64 bands, 14-21 kHz, dB
 let gg=null,ctx=null,tx=null,rx=null,an=null,mic=false,sending=false,lastBusy=0,floor=-100;
-const ready=ggwave_factory().then(g=>{gg=g}).catch(()=>flash('音波函式庫載入失敗',1));
+const ready=NATIVE?Promise.resolve():ggwave_factory().then(g=>{gg=g}).catch(()=>flash('音波函式庫載入失敗',1));
 async function ensureCtx(wait=true){
+ if(NATIVE)return;
  await ready;if(!gg)throw new Error('no ggwave');
  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();
   const p=gg.getDefaultParameters();p.sampleRateInp=ctx.sampleRate;p.sampleRateOut=ctx.sampleRate;
@@ -317,13 +325,19 @@ async function ensureCtx(wait=true){
  // browsers only let audio start after a tap; without one, resume() may never settle
  if(ctx.state!=='running'){if(wait)await ctx.resume();else ctx.resume().catch(()=>{})}
 }
-const idleSt=()=>!mic?'待機中':ctx&&ctx.state!=='running'?'點畫面任一處開始接收':'接收中，請保持畫面開啟';
-function updMic(){const b=$('listen'),run=mic&&ctx&&ctx.state==='running';
+const idleSt=()=>!mic?'待機中':!NATIVE&&ctx&&ctx.state!=='running'?'點畫面任一處開始接收':'接收中，請保持畫面開啟';
+function updMic(){const b=$('listen'),run=mic&&(NATIVE||ctx&&ctx.state==='running');
  b.textContent=run?'MIC ON':mic?'MIC TAP':'MIC OFF';b.className=run?'on':mic?'wait':'';
  b.title=run?'接收中':mic?'點畫面任一處開始接收':'點這裡開啟麥克風';if(!sending)setSt(idleSt())}
 let micStarting=false;
 async function startMic(wait=true){
  if(mic||micStarting)return;micStarting=true;
+ if(NATIVE){
+  try{const r=await Sonic.start();mic=!!r.mic;
+   if(mic)$('warn').style.display='none';else warn('[!] 沒有麥克風權限，只能發送。請到 iPhone「設定 > SonicChat」開啟麥克風。')}
+  catch(e){warn('[!] 音訊無法啟動：'+e.message)}
+  finally{micStarting=false}
+  updMic();return}
  try{await ensureCtx(wait)}finally{micStarting=false}
  let stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false}})}
@@ -335,7 +349,7 @@ async function startMic(wait=true){
  src.connect(proc);proc.connect(ctx.destination);
  mic=true;$('warn').style.display='none';updMic();
 }
-$('listen').onclick=()=>{if(!mic)startMic().catch(e=>flash('無法啟動音訊：'+e.message));else if(ctx.state!=='running')ctx.resume()};
+$('listen').onclick=()=>{if(!mic)startMic().catch(e=>flash('無法啟動音訊：'+e.message));else if(ctx&&ctx.state!=='running')ctx.resume()};
 // first tap/key anywhere unlocks audio
 for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})},{capture:true});
 
@@ -345,11 +359,18 @@ function pump(){
  if(sending||!queue.length)return;
  if($('lbt').checked&&mic&&Date.now()-lastBusy<900){setTimeout(pump,400+Math.random()*600);return}
  const it=queue.shift();sending=true;if(it.m){it.m.status='傳送中...';render()}
+ const label=it.relay==='ack'?'TX 回條':it.relay?'TX 轉發':'TX 發送';
+ if(NATIVE){
+  setSt(label+'（超音波聽不到是正常的）');
+  Sonic.send({codes:[...it.raw].map(c=>c.charCodeAt(0)),protocol:PROTO_ID[$('proto').value],volume:+$('vol').value})
+   .catch(e=>flash('發送失敗：'+e.message))
+   .finally(()=>{sending=false;setSt(idleSt());if(it.done)it.done();setTimeout(pump,300)});
+  return}
  const w=gg.encode(tx,it.raw,gg.ProtocolId[$('proto').value],+$('vol').value);
  const f=new Float32Array(new Int8Array(w).buffer);
  const buf=ctx.createBuffer(1,f.length,ctx.sampleRate);buf.getChannelData(0).set(f);
  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);s.connect(an);
- setSt((it.relay==='ack'?'TX 回條':it.relay?'TX 轉發':'TX 發送')+` ${(f.length/ctx.sampleRate).toFixed(1)}s（超音波聽不到是正常的）`);
+ setSt(label+` ${(f.length/ctx.sampleRate).toFixed(1)}s（超音波聽不到是正常的）`);
  s.onended=()=>{sending=false;setSt(idleSt());if(it.done)it.done();setTimeout(pump,300)};
  s.start();
 }
@@ -365,18 +386,21 @@ function draw(){
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.fillStyle=COL.dim;x.font='14px VT323,monospace'}
  const lo=14000,hi=Math.min(21000,ctx?ctx.sampleRate/2:21000);
  if(open)for(let k=15;k<=20;k++){const px=(k*1000-lo)/(hi-lo)*W;x.fillRect(px,H-14,1,4);x.fillText(k+'k',px+3,H-3)}
- if(an&&ctx.state==='running'){const d=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(d);
-  const bw=ctx.sampleRate/an.fftSize,i0=Math.floor(lo/bw),i1=Math.floor(hi/bw);let sum=0,mx=-200;
+ let vals=null;
+ if(NATIVE){vals=mic?nbins:null}
+ else if(an&&ctx.state==='running'){const d=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(d);
+  const bw=ctx.sampleRate/an.fftSize;vals=d.subarray(Math.floor(lo/bw),Math.floor(hi/bw))}
+ if(vals&&vals.length){const n=vals.length;let sum=0,mx=-200;
   x.fillStyle=COL.acc;
-  for(let i=i0;i<i1;i++){const v=Math.max(-120,d[i]);sum+=v;mx=Math.max(mx,v);
-   if(open){const h=(v+120)/90*(H-20);const px=(i-i0)/(i1-i0)*W;x.fillRect(px,H-18-h,Math.max(1,W/(i1-i0)-1),h)}}
-  const mean=sum/(i1-i0);floor=floor*.98+mean*.02;
+  for(let i=0;i<n;i++){const v=Math.max(-120,vals[i]);sum+=v;mx=Math.max(mx,v);
+   if(open){const h=(v+120)/90*(H-20);x.fillRect(i/n*W,H-18-h,Math.max(1,W/n-1),h)}}
+  const mean=sum/n;floor=floor*.98+mean*.02;
   // mini meter in the header: peak above the noise floor
   const lvl=Math.max(0,Math.min(1,(mx-floor)/40));
   bars.forEach((b,i)=>{b.style.height=(2+Math.max(0,lvl*14-Math.abs(i-2.5)*2+Math.random()*2))+'px'});
   if(!sending&&mx>floor+25)lastBusy=Date.now();updBusy()}
  else{bars.forEach(b=>b.style.height='2px');
-  if(open){x.fillStyle=COL.fg;x.fillText(mic?'-- 點畫面任一處開始接收 --':'-- 麥克風未開啟 --',10,24)}}
+  if(open){x.fillStyle=COL.fg;x.fillText(mic&&!NATIVE?'-- 點畫面任一處開始接收 --':'-- 麥克風未開啟 --',10,24)}}
  requestAnimationFrame(draw)
 }
 $('scanBtn').onclick=()=>{const o=$('mon').classList.toggle('open');$('scanBtn').textContent=o?'[SCAN -]':'[SCAN +]';$('scanBtn').setAttribute('aria-expanded',o);LS.set('scan',o)};
@@ -454,9 +478,11 @@ for(const id of ['proto','vol','relay','lbt','ack'])$(id).addEventListener('inpu
 // speaker hint
 function spkTip(bad){
  $('spkT').textContent=bad?'[!] 剛才那則本機麥克風沒聽到自己的訊號，喇叭可能沒開或音量太小。請調大音量、iPhone 關掉靜音（側邊開關）、拔掉耳機或藍牙，再按「再送一次」。'
+  :NATIVE?'[i] 訊息靠喇叭播出，請把音量調大。App 固定用手機喇叭、不受靜音開關影響。超音波聽不到是正常的，可按「測試喇叭」聽嗶聲確認。'
   :'[i] 訊息靠喇叭播出：音量調大、iPhone 關靜音（側邊開關）、不接耳機或藍牙。超音波聽不到是正常的，可按「測試喇叭」聽嗶聲確認。';
  $('spk').classList.add('on');$('spk').classList.toggle('bad',!!bad)}
 async function testSpeaker(){
+ if(NATIVE){Sonic.beep({volume:+$('vol').value}).catch(()=>{});flash('有聽到兩聲「嗶」就代表喇叭正常');return}
  try{await ensureCtx()}catch(e){flash('音訊無法啟動');return}
  const g=ctx.createGain();g.gain.value=Math.max(.05,+$('vol').value/100*.6);g.connect(ctx.destination);
  for(const t of [0,.3]){const o=ctx.createOscillator();o.frequency.value=880;o.connect(g);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.18)}
@@ -473,7 +499,18 @@ $('spkOk').onclick=()=>{$('spk').classList.remove('on');LS.set('spkOk',true)};
  const h=location.hash.match(/^#join-(\d+)-?(.*)$/);
  if(h){try{const g=await addGroup(h[1],decodeURIComponent(h[2]||''));ch=g.gidh;flash('已透過連結加入 '+g.name);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  tabs();render();count();updMic();
- if(!navigator.mediaDevices||!window.isSecureContext)warn('[!] 需要 https 或 localhost 才能使用麥克風接收。');
+ if(NATIVE){
+  Sonic.addListener('packet',e=>{lastBusy=Date.now();onPacket(e.codes)});
+  Sonic.addListener('level',e=>{nbins=e.bins});
+  const drain=()=>Sonic.drainPending().then(r=>{for(const p of r.packets||[])onPacket(p.codes,p.t)}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)drain()});
+  $('bgRow').style.display='';
+  Sonic.getBackground().then(r=>{$('bgRx').checked=!!r.enabled}).catch(()=>{});
+  $('bgRx').onchange=async()=>{try{const r=await Sonic.setBackground({enabled:$('bgRx').checked});
+   if(r.enabled&&!r.notifications)flash('沒有通知權限：背景會收，但不會跳通知',1)}catch(e){flash('設定失敗')}};
+  startMic();
+ }
+ else if(!navigator.mediaDevices||!window.isSecureContext)warn('[!] 需要 https 或 localhost 才能使用麥克風接收。');
  else startMic(false).catch(()=>updMic());
 })();
 }

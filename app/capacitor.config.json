@@ -1,0 +1,10 @@
+{
+  "appId": "com.jchang6513.sonicchat",
+  "appName": "SonicChat",
+  "webDir": "www",
+  "backgroundColor": "#262626",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#262626"
+  }
+}

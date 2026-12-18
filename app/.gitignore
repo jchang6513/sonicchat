@@ -1,0 +1,8 @@
+node_modules/
+www/
+plugins/sonic-audio/node_modules/
+plugins/sonic-audio/.build/
+plugins/sonic-audio/.swiftpm/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+DerivedData/

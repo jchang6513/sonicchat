@@ -1,0 +1,20 @@
+{
+  "name": "sonicchat-app",
+  "version": "1.0.0",
+  "description": "SonicChat iPhone app (Capacitor)",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && cap sync ios",
+    "open": "cap open ios"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "sonic-audio": "file:plugins/sonic-audio"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  },
+  "private": true
+}

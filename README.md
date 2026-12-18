@@ -36,3 +36,17 @@ gh api repos/{owner}/sonicchat/pages -X POST -f "source[branch]=main" -f "source
 
 ## 本地測試
 `python3 -m http.server 8000` 後開 http://localhost:8000（電腦端可收發；手機需 https）。
+
+## iPhone app（`app/`）
+Capacitor 8 包住同一個 `index.html`，音訊改走原生（`app/plugins/sonic-audio`：AVAudioEngine＋ggwave C++）。和網頁版互通。
+- 不受靜音開關影響、固定從喇叭出聲、關掉語音處理；開 app 就接收，不用點畫面
+- 設定裡的「背景接收」（預設關）：螢幕關掉也繼續收，收到訊息跳通知（公開訊息顯示內容，私密只顯示「收到一則私密訊息」）
+
+建置（需要 Xcode）：
+```
+cd app
+npm install
+npm run sync     # 由 ../index.html 產生 www/（離線、不用 CDN）並同步到 iOS 專案
+npm run open     # 用 Xcode 開啟
+```
+Xcode 裡：Signing & Capabilities 選自己的 Team（免費 Apple ID 即可，7 天後要重新安裝）→ 接上 iPhone → Run。iPhone 要開「開發者模式」。

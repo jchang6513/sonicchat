@@ -1,0 +1,9 @@
+{
+  "name": "sonic-audio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native ggwave audio I/O for SonicChat (iOS only)",
+  "license": "MIT",
+  "files": ["ios/Sources", "Package.swift"],
+  "capacitor": { "ios": { "src": "ios" } }
+}
