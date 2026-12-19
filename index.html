@@ -176,7 +176,7 @@ hr{border:0;border-top:1px dashed var(--line);margin:2px 0}
   <label class="chk" id="bgRow" style="display:none"><input type="checkbox" id="bgRx"> 背景接收：螢幕關掉或切到別的 app 也繼續收，收到訊息跳通知（較耗電，狀態列會一直亮橘點）</label>
   <button id="cTest">[測試喇叭] 會嗶兩聲</button>
   <div class="small">發送端與接收端的模式不必相同，接收會自動辨識。</div>
-  <div class="small">原始碼：<a href="https://github.com/jchang6513/sonicchat" rel="noopener" style="color:var(--acc)">github.com/jchang6513/sonicchat</a></div>
+  <div class="small">原始碼：<a href="https://github.com/jchang6513/sonicchat" rel="noopener" style="color:var(--acc)">github.com/jchang6513/sonicchat</a> // <a href="https://jchang6513.github.io/sonicchat/privacy.html" rel="noopener" style="color:var(--acc)">隱私權政策</a></div>
   <div class="two"><button id="cClose" class="pri">完成</button></div>
  </div>
 </dialog>
@@ -335,6 +335,7 @@ async function startMic(wait=true){
  if(NATIVE){
   try{const r=await Sonic.start();mic=!!r.mic;
    if(r.loopback)flash('模擬器：聲音改走軟體迴路（不經喇叭／麥克風）');
+   if(r.demo)setTimeout(()=>demo(+r.demo),300);
    if(r.selftest)setTimeout(()=>{$('name').value='SIM';$('msg').value='selftest 自我測試 123';count();send()},1500);
    if(mic)$('warn').style.display='none';else warn('[!] 沒有麥克風權限，只能發送。請到 iPhone「設定 > SonicChat」開啟麥克風。')}
   catch(e){warn('[!] 音訊無法啟動：'+e.message)}
@@ -491,6 +492,29 @@ async function testSpeaker(){
  flash('有聽到兩聲「嗶」就代表喇叭正常')}
 $('spkTest').onclick=testSpeaker;$('cTest').onclick=testSpeaker;
 $('spkOk').onclick=()=>{$('spk').classList.remove('on');LS.set('spkOk',true)};
+
+// simulator only (launch arg -demo N): stage content for App Store screenshots
+async function demo(n){
+ const t0=Date.now(),min=60000,sq={};
+ const peer=(c,id,name,text,ago)=>addMsg({ch:c,sender:id,seq:(sq[id]=(sq[id]||0)+1),L:tick(),name,text,ts:t0-ago*min});
+ const mine=(c,text,ago,acks)=>{const m={ch:c,sender:me.id,seq:(sq.me=(sq.me||0)+1),L:tick(),name:'NEO',text,ts:t0-ago*min,mine:true,
+  status:'已播出',played:t0-ago*min,selfHeard:true,raw:'demo'+Math.random(),acks:new Set(acks)};addMsg(m)};
+ $('spk').classList.remove('on');$('name').value='NEO';
+ peer('pub','a91f02c4','MIRA','有人在三樓會議室嗎？',9);
+ mine('pub','在，剛到',8,['a91f02c4','7c3e11b0']);
+ peer('pub','7c3e11b0','KAI','投影機好像壞了，我去借一台',6);
+ mine('pub','我有帶轉接頭，等等拿過去',5,['a91f02c4','7c3e11b0','e04d9a21']);
+ peer('pub','e04d9a21','LIN','no wifi down here, this still works :)',3);
+ peer('pub','a91f02c4','MIRA','收到，謝啦',2);
+ const g=await addGroup('428193057716','TEAM-A');
+ peer(g.gidh,'7c3e11b0','KAI','門禁密碼換了，新的晚點用這裡講',4);
+ mine(g.gidh,'OK，只有輸入這組數字的人看得到',3,['7c3e11b0']);
+ peer(g.gidh,'7c3e11b0','KAI','8472，記得別貼到公開頻道',1);
+ if(n===2){$('mon').classList.add('open');$('scanBtn').textContent='[SCAN -]';$('msg').value='sending over ultrasound ...';count();setTimeout(send,1500)}
+ if(n===3){ch=g.gidh;unread.add('pub')}
+ tabs();render();count();
+ if(n===4){$('bgRx').checked=true;$('cDlg').showModal();setTimeout(()=>document.activeElement&&document.activeElement.blur(),50)}
+}
 
 // boot
 (async()=>{

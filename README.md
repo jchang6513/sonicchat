@@ -60,3 +60,17 @@ xcrun simctl launch <模擬器 UDID> com.jchang6513.sonicchat -selftest
 ```
 
 喇叭、靜音開關、背景接收這些只能在真的 iPhone 上測。
+
+## 隱私權政策
+
+https://jchang6513.github.io/sonicchat/privacy.html （`privacy.html`）：不收集任何資料、沒有伺服器，麥克風只在本機即時解碼。App Store Connect 的「App 隱私權」可填「不收集資料」。
+
+## 上架素材
+
+`app/store/`：App Store 截圖（6.9 吋，1320x2868，在模擬器以 `-demo 1..4` 拍攝）與 icon 原始檔（`icon.html`，VT323 字型繪製）。重拍截圖：
+
+```
+xcrun simctl status_bar <UDID> override --time 9:41 --batteryState charged --batteryLevel 100
+xcrun simctl launch <UDID> com.jchang6513.sonicchat -demo 1   # 1 公開頻道 2 發送中＋頻譜 3 加密群組 4 設定
+xcrun simctl io <UDID> screenshot 1.png
+```

@@ -95,7 +95,8 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.ensureTx()
                 self.rxQueue.sync { self.setupRx(rate: 48000) }
                 call.resolve(["mic": true, "sampleRate": 48000, "loopback": true,
-                              "selftest": ProcessInfo.processInfo.arguments.contains("-selftest")])
+                              "selftest": ProcessInfo.processInfo.arguments.contains("-selftest"),
+                              "demo": UserDefaults.standard.integer(forKey: "demo")])
             }
             return
         }
