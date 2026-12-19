@@ -50,3 +50,13 @@ npm run sync     # 由 ../index.html 產生 www/（離線、不用 CDN）並同�
 npm run open     # 用 Xcode 開啟
 ```
 Xcode 裡：Signing & Capabilities 選自己的 Team（免費 Apple ID 即可，7 天後要重新安裝）→ 接上 iPhone → Run。iPhone 要開「開發者模式」。
+
+### 模擬器
+
+模擬器沒有可用的音訊硬體（啟動音訊會卡住），所以 app 在模擬器裡會自動改走**軟體迴路**：送出的聲音直接餵給解碼器，不經喇叭／麥克風，可以測完整的編碼→解碼→畫面流程（會看到 [ECHO OK]）。啟動參數加 `-selftest` 會自動送一則測試訊息：
+
+```
+xcrun simctl launch <模擬器 UDID> com.jchang6513.sonicchat -selftest
+```
+
+喇叭、靜音開關、背景接收這些只能在真的 iPhone 上測。

@@ -79,7 +79,26 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - JS methods
 
+    /// Simulator: no usable audio hardware (activating the session blocks forever), so sound
+    /// is looped back in software: every played wave goes straight into the decoder.
+    #if targetEnvironment(simulator)
+    private let simLoopback = true
+    #else
+    private let simLoopback = false
+    #endif
+
     @objc func start(_ call: CAPPluginCall) {
+        if simLoopback {
+            audioQueue.async {
+                self.micGranted = true
+                self.wantRunning = true
+                self.ensureTx()
+                self.rxQueue.sync { self.setupRx(rate: 48000) }
+                call.resolve(["mic": true, "sampleRate": 48000, "loopback": true,
+                              "selftest": ProcessInfo.processInfo.arguments.contains("-selftest")])
+            }
+            return
+        }
         AVAudioSession.sharedInstance().requestRecordPermission { granted in
             self.audioQueue.async {
                 self.micGranted = granted
@@ -174,8 +193,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         if micGranted { try? s.overrideOutputAudioPort(.speaker) }
     }
 
-    private func startEngine() throws {
-        try configureSession()
+    private func ensureTx() {
         if tx < 0 {
             var p = ggwave_getDefaultParameters()
             p.sampleRateOut = 48000
@@ -184,6 +202,11 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             p.operatingMode = Int32(GGWAVE_OPERATING_MODE_TX)
             tx = ggwave_init(p)
         }
+    }
+
+    private func startEngine() throws {
+        try configureSession()
+        ensureTx()
         if micGranted && !tapInstalled {
             let input = engine.inputNode
             let fmt = input.outputFormat(forBus: 0)
@@ -204,6 +227,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func ensureEngine() throws {
+        if simLoopback { ensureTx(); return }
         if !engine.isRunning { try startEngine() }
     }
 
@@ -230,6 +254,18 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func play(_ wave: [Float], done: @escaping () -> Void) {
         guard !wave.isEmpty,
               let buf = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: AVAudioFrameCount(wave.count)) else { done(); return }
+        if simLoopback {
+            // feed the decoder in mic-sized chunks at real-time pace, then ~1 s of silence
+            // so the level meter / busy detection settle like they would with a real mic
+            let padded = wave + [Float](repeating: 0, count: 48000)
+            let t0 = DispatchTime.now()
+            stride(from: 0, to: padded.count, by: 4096).forEach { i in
+                let chunk = Array(padded[i..<min(padded.count, i + 4096)])
+                rxQueue.asyncAfter(deadline: t0 + Double(i + chunk.count) / 48000) { self.process(chunk) }
+            }
+            audioQueue.asyncAfter(deadline: .now() + Double(wave.count) / 48000) { done() }
+            return
+        }
         buf.frameLength = AVAudioFrameCount(wave.count)
         wave.withUnsafeBufferPointer { src in
             buf.floatChannelData![0].update(from: src.baseAddress!, count: wave.count)

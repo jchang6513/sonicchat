@@ -334,6 +334,8 @@ async function startMic(wait=true){
  if(mic||micStarting)return;micStarting=true;
  if(NATIVE){
   try{const r=await Sonic.start();mic=!!r.mic;
+   if(r.loopback)flash('模擬器：聲音改走軟體迴路（不經喇叭／麥克風）');
+   if(r.selftest)setTimeout(()=>{$('name').value='SIM';$('msg').value='selftest 自我測試 123';count();send()},1500);
    if(mic)$('warn').style.display='none';else warn('[!] 沒有麥克風權限，只能發送。請到 iPhone「設定 > SonicChat」開啟麥克風。')}
   catch(e){warn('[!] 音訊無法啟動：'+e.message)}
   finally{micStarting=false}
