@@ -38,6 +38,9 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private let player = AVAudioPlayerNode()
     private let outFormat = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
     private let rxQueue = DispatchQueue(label: "sonicchat.rx")
+    /// All AVAudioSession / AVAudioEngine work runs here: activating the session can block
+    /// for a long time (seen in the simulator), and on the main queue that freezes the web view.
+    private let audioQueue = DispatchQueue(label: "sonicchat.audio", qos: .userInitiated)
     private var rx: ggwave_Instance = -1
     private var tx: ggwave_Instance = -1
     private var rxRate: Double = 0
@@ -78,7 +81,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func start(_ call: CAPPluginCall) {
         AVAudioSession.sharedInstance().requestRecordPermission { granted in
-            DispatchQueue.main.async {
+            self.audioQueue.async {
                 self.micGranted = granted
                 self.wantRunning = true
                 do {
@@ -97,7 +100,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let proto = call.getInt("protocol") ?? Int(GGWAVE_PROTOCOL_ULTRASOUND_FASTEST.rawValue)
         let volume = max(1, min(100, call.getInt("volume") ?? 30))
-        DispatchQueue.main.async {
+        self.audioQueue.async {
             do { try self.ensureEngine() } catch { call.reject("audio not running"); return }
             let payload = codes.map { UInt8(truncatingIfNeeded: $0) }
             let pid = ggwave_ProtocolId(rawValue: UInt32(proto))
@@ -118,7 +121,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func beep(_ call: CAPPluginCall) {
         let volume = Float(max(5, min(100, call.getInt("volume") ?? 30))) / 100
-        DispatchQueue.main.async {
+        self.audioQueue.async {
             do { try self.ensureEngine() } catch { call.reject("audio not running"); return }
             let sr: Float = 48000
             let len = Int(sr * 0.18)
@@ -232,7 +235,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             buf.floatChannelData![0].update(from: src.baseAddress!, count: wave.count)
         }
         player.scheduleBuffer(buf, completionCallbackType: .dataPlayedBack) { _ in
-            DispatchQueue.main.async { done() }
+            done()
         }
         if !player.isPlaying { player.play() }
     }
@@ -344,25 +347,29 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc private func didEnterBackground() {
         appActive = false
-        if !backgroundEnabled && wantRunning { stopEngine() }
+        audioQueue.async {
+            if !self.backgroundEnabled && self.wantRunning { self.stopEngine() }
+        }
     }
 
     @objc private func willEnterForeground() {
         appActive = true
-        if wantRunning { try? startEngine() }
+        audioQueue.async {
+            if self.wantRunning { try? self.startEngine() }
+        }
     }
 
     @objc private func onInterruption(_ n: Notification) {
         guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         if type == .ended && wantRunning && (appActive || backgroundEnabled) {
-            DispatchQueue.main.async { try? self.startEngine() }
+            self.audioQueue.async { try? self.startEngine() }
         }
     }
 
     @objc private func onConfigChange() {
         // route or sample-rate change: reinstall the tap with the new input format
-        DispatchQueue.main.async {
+        self.audioQueue.async {
             guard self.wantRunning, self.appActive || self.backgroundEnabled else { return }
             if self.tapInstalled { self.engine.inputNode.removeTap(onBus: 0); self.tapInstalled = false }
             try? self.startEngine()
@@ -370,7 +377,7 @@ public class SonicAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc private func onMediaReset() {
-        DispatchQueue.main.async {
+        self.audioQueue.async {
             self.tapInstalled = false
             if self.wantRunning { try? self.startEngine() }
         }
