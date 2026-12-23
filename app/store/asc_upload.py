@@ -36,8 +36,13 @@ REVIEW_NOTES = (
 def token():
     key = Path(os.path.expanduser(os.environ["ASC_KEY_PATH"])).read_text()
     now = int(time.time())
+    claims = {"iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"}
+    if os.environ.get("ASC_ISSUER_ID"):
+        claims["iss"] = os.environ["ASC_ISSUER_ID"]  # 團隊金鑰
+    else:
+        claims["sub"] = "user"  # 個人金鑰
     return jwt.encode(
-        {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"},
+        claims,
         key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"},
     )
 
